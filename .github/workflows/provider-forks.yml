@@ -1,20 +1,49 @@
 name: provider forks
 
+# Runs contracts/evm/script/check-provider-forks.sh against forks of each provider's deployments.
+# RPC URLs come from the PROVIDER_FORK_<CHAIN>_RPC_URL repository variables, and an unset one
+# fails the job. Pinned blocks keep a result reproducible; the weekly run also forks the chain
+# heads, which catches a live lane, DVN or peer that changed since the blocks were pinned.
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      blocks:
+        description: Fork the pinned blocks or the chain heads
+        type: choice
+        options: [pinned, latest]
+        default: pinned
+  pull_request:
+    paths:
+      - contracts/evm/**
+      - "!contracts/evm/**/*.md"
+      - "!contracts/evm/npm/**"
+      - .github/workflows/provider-forks.yml
+  push:
+    branches: [main]
+    paths:
+      - contracts/evm/**
+      - "!contracts/evm/**/*.md"
+      - "!contracts/evm/npm/**"
+      - .github/workflows/provider-forks.yml
+  schedule:
+    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
 
 jobs:
-  pinned-provider-fork:
+  provider-fork:
+    # Skips a pull request from a fork, which cannot be relied on to receive the variables; the
+    # push to main after merging runs it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         provider: [layerzero, ccip]
+        blocks: ${{ github.event_name == 'schedule' && fromJSON('["pinned", "latest"]') || fromJSON(format('["{0}"]', inputs.blocks || 'pinned')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +56,8 @@ jobs:
       - run: contracts/evm/script/check-provider-forks.sh "$PROVIDER"
         env:
           PROVIDER: ${{ matrix.provider }}
+          PROVIDER_FORK_BLOCKS: ${{ matrix.blocks }}
+          PROVIDER_FORK_REQUIRE_RPC: "1"
           ETH_RPC_URL: ${{ vars.PROVIDER_FORK_ETH_RPC_URL }}
           ARBITRUM_RPC_URL: ${{ vars.PROVIDER_FORK_ARBITRUM_RPC_URL }}
           FRAXTAL_RPC_URL: ${{ vars.PROVIDER_FORK_FRAXTAL_RPC_URL }}
