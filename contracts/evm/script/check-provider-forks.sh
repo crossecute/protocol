@@ -30,12 +30,12 @@ rpc() {
 # Every test contract under test/fork must be in a suite list, or the script would never run it.
 check_fork_suites_listed() {
     local suite missing=0
-    for suite in $(sed -nE 's/^contract ([A-Za-z0-9_]+Test) .*/\1/p' test/fork/*.t.sol); do
+    while read -r suite; do
         if [[ " ${LZ_SUITES[*]} ${CCIP_SUITES[*]} " != *" $suite "* ]]; then
             printf '%s is in test/fork but not in check-provider-forks.sh\n' "$suite" >&2
             missing=1
         fi
-    done
+    done < <(sed -nE 's/^contract ([A-Za-z0-9_]+Test) .*/\1/p' test/fork/*.t.sol)
     return "$missing"
 }
 
@@ -90,7 +90,8 @@ lines.append(f"{passed} of {len(lines)} tests passed in {len(seen)} of {len(expe
 print("\n".join(lines))
 if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
     with open(summary, "a") as f:
-        f.write("```\n" + "\n".join(lines) + "\n```\n")
+        fence = chr(96) * 3
+        f.write(f"{fence}\n" + "\n".join(lines) + f"\n{fence}\n")
 sys.exit(not ok)
 ' "$@"
 }
