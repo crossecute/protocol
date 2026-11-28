@@ -121,12 +121,17 @@ and trust assumptions.
   where every line is held). C11 and C29 to C31 against real endpoints are the fork tests
   below. C24's check cannot see a collision inside a single call, so two fields an
   initializer sets together are covered only by the suites that read them back.
-- **Two fork tests, and CI runs neither.** Every binding is tested against a mock of its
-  provider. `test/fork/LzDvnFork.t.sol` checks #51 against Ethereum's LayerZero endpoint, and
-  `test/fork/LzOftFork.t.sol` carries a `layerzero-oft` conduit and measures its delivery gas
-  through frxUSD; both skip without their RPC URLs, which CI does not set. C11, and C29 to C31 for every provider
-  but Wormhole, test the transport rather than the binding, so until they run against each
-  provider's real deployment, P7 and P9 remain documented assumptions.
+- **Fork tests cover LayerZero and CCIP only.** Every binding is tested against a mock of its
+  provider. The suites in `test/fork` add LayerZero's and CCIP's real deployments: DVN pins
+  (#51) and a native conduit on Ethereum's LayerZero endpoint, `layerzero-oft` conduits through
+  frxUSD (unsigned and signed, with delivery gas and compose retry), and a bootstrap and message
+  through Ethereum's CCIP Router. The [provider forks workflow](../.github/workflows/provider-forks.yml)
+  runs them with `script/check-provider-forks.sh` ([deploy/CHECKS.md](../contracts/evm/deploy/CHECKS.md#pinned-provider-checks-for-a-release-candidate)).
+  C11, and C29 to C31 for every provider but Wormhole, test the transport rather than the
+  binding. Against a real deployment, C11 runs for CCIP and `layerzero-oft`, and C29 and C30
+  for `layerzero-oft`'s compose ([spec §8](providers/provider-spec.md#8-the-compliance-suite));
+  the other providers' C11, C29 and C30, and every C31, have none, so for those P7 and P9
+  remain documented assumptions.
 - **`deploy/governance.toml` is unset.** The governor's owner and salt, `deployed_by`, and each
   provider's salt, are zero, and the deploy scripts refuse them. Its proposers,
   LayerZero and CCIP, are a default to confirm: they must be two providers that reach every

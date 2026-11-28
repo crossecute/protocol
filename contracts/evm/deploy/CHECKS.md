@@ -491,14 +491,18 @@ and [provider size and fee checks](../../../docs/benchmarks/safe-signed-dispatch
 ### Pinned provider checks for a release candidate
 
 Run `contracts/evm/script/check-provider-forks.sh layerzero` and
-`contracts/evm/script/check-provider-forks.sh ccip` from the repo root. The
-[provider forks workflow](../../../.github/workflows/provider-forks.yml) also runs on a selected
-candidate ref and before protocol npm staging. The script verifies the block hashes and requires
-every named suite to run without skips. It uses public RPCs by default. Set `ETH_RPC_URL`,
-`ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or `OPTIMISM_RPC_URL` to an archival
-RPC for the same chain if the public endpoint cannot serve the pinned state.
-In GitHub Actions, `PROVIDER_FORK_` followed by one of those variable names overrides a
-public endpoint. The workflow uses the script defaults when no override is configured.
+`contracts/evm/script/check-provider-forks.sh ccip` from the repo root. The script verifies the
+block hashes, runs every fork suite under `test/fork` (it refuses one missing from its lists),
+and fails on any test that does not pass, a skip included. Locally it uses public RPCs by
+default. Set `ETH_RPC_URL`, `ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or
+`OPTIMISM_RPC_URL` to an archival RPC for the same chain if the public endpoint cannot serve
+the pinned state. `PROVIDER_FORK_BLOCKS=latest` forks the chain heads instead of the pinned
+blocks.
+
+The [provider forks workflow](../../../.github/workflows/provider-forks.yml) runs the script on
+pull requests and pushes to `main` that change `contracts/evm`, weekly, on demand, and before
+protocol npm staging. Each RPC URL comes from the repository variable `PROVIDER_FORK_` followed
+by its name, and an unset one fails the job. The weekly run also forks the chain heads.
 
 - LayerZero uses deployed endpoints and OFTs for source quote and send, and real OFT and
   endpoint compose code to execute bootstrap and payloads. A reverted compose stays queued
