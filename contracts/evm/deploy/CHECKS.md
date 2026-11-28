@@ -532,9 +532,9 @@ to replay the same chain state.
 Run from `contracts/evm` with RPCs that can serve account state at these heights.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26452787 FRAXTAL_FORK_BLOCK=44161882 ARBITRUM_FORK_BLOCK=525772439 \
 forge test --match-contract '^(LzDvnForkTest|LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -564,7 +564,7 @@ It showed who sends what:
   still could not quote a message: the pin is per conduit.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com ETH_FORK_BLOCK=26458885 \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co ETH_FORK_BLOCK=26458885 \
 forge test --match-contract LzConduitDvnForkTest -vv
 ```
 
@@ -584,9 +584,9 @@ on each, so Fraxtal's deterministic deployer holds for it too. Delivery gas is i
 | Arbitrum One | 526,037,294 | `0x6464dfa11fc92945cbed4c56038dda469ae9ae4619d012aa0c5cde1be4fe167e` |
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26458714 FRAXTAL_FORK_BLOCK=44198047 ARBITRUM_FORK_BLOCK=526037294 \
 forge test --match-contract '^(LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -607,9 +607,9 @@ The run used Forge 1.8.1, solc 0.8.28, and protocol code from
 Run from `contracts/evm` with RPCs that serve state at these heights.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26452948 FRAXTAL_FORK_BLOCK=44163272 ARBITRUM_FORK_BLOCK=525780069 \
 forge test --match-contract LzOftSignedForkTest -vv
 ```
