@@ -45,7 +45,6 @@ abstract contract ProductionDeploySpecBase is Test {
     function setUp() public {
         // The scripts deploy only to a chain in deploy/chains.toml.
         vm.chainId(LOCAL_CHAIN_ID);
-        _setEnv("MIN_COUNTERPART_PROVENANCE", "1");
         _setUpProvider();
     }
 
@@ -82,6 +81,11 @@ abstract contract ProductionDeploySpec is ProductionDeploySpecBase {
         bytes32 provider = keccak256(bytes(_providerName()));
         assertEq(t, c.registry.predictTransceiver(ChainKey.forEvm(testGovernance().home.chainId), provider));
         assertEq(ext(address(TransceiverBase(payable(t)))).messageProvider(), provider);
+        assertEq(
+            uint8(ext(address(TransceiverBase(payable(t)))).minCounterpartProvenance()),
+            uint8(testGovernance().minCounterpartProvenance),
+            "the bar is governance.toml's"
+        );
     }
 
     /// @dev A grade is write-once, so a registry that disagrees with deploy/chains.toml is

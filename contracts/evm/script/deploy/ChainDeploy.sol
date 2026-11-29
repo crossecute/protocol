@@ -25,6 +25,8 @@ struct Governance {
     /// The providers whose governor conduits propose and cancel on every timelock.
     string[2] proposers;
     bytes32 proxyInitCodeHash;
+    /// The bar every provider's transceiver applies to counterpart chains.
+    Provenance minCounterpartProvenance;
     /// In the file's key order, which every chain reads identically.
     ProviderSeed[] providers;
 }
@@ -57,6 +59,7 @@ library GovernanceConfig {
         check(g.timelockDelay != 0, "the timelock has a delay");
         g.proxyInitCodeHash = VM.parseTomlBytes32(toml, ".proxy_init_code_hash");
         check(g.proxyInitCodeHash != bytes32(0), "proxy_init_code_hash is set");
+        g.minCounterpartProvenance = grade(VM.parseTomlString(toml, ".min_counterpart_provenance"));
 
         string[] memory names = VM.parseTomlKeys(toml, ".providers");
         g.providers = new ProviderSeed[](names.length);
@@ -89,6 +92,14 @@ library GovernanceConfig {
                 check(g.providers[j].salt != g.providers[i].salt, "governance.toml: each provider's salt is its own");
             }
         }
+    }
+
+    function grade(string memory name) internal pure returns (Provenance) {
+        bytes32 h = keccak256(bytes(name));
+        if (h == keccak256("unknown")) return Provenance.Unknown;
+        if (h == keccak256("unique")) return Provenance.Unique;
+        if (h == keccak256("predetermined")) return Provenance.Predetermined;
+        revert DeployCheck("governance.toml: min_counterpart_provenance names a grade");
     }
 
     function providerSeed(Governance memory g, string memory name) internal pure returns (ProviderSeed memory) {

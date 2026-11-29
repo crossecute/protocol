@@ -10,6 +10,7 @@ deployed_by = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
 timelock_delay = 172800
 proposers = ["layerzero", "ccip"]
 proxy_init_code_hash = "0x825940f5905807e2b38780497d34b22480ffdb4cd09cdfd4720a194910beada6"
+min_counterpart_provenance = "predetermined"
 
 [providers.layerzero]
 salt = "0x0000000000000000000000000000000000000000000000000000000000000001"

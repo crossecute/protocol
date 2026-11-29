@@ -21,11 +21,10 @@ import {Governance, GovernanceConfig, ChainContracts, ChainDeploy} from "script/
 ///         its conduit implementations, its transceiver implementation, and the transceiver,
 ///         deployed through `ProxyDeployer` from the registry's record.
 ///
-/// @dev The governor's owner, salt, and home come from `deploy/governance.toml`, and the
-///      registry and treasury are step 1's, at the addresses that file predicts. From the
-///      environment: `MIN_COUNTERPART_PROVENANCE` (0 Unknown, 1 Unique, 2 Predetermined) and
-///      `GATEWAYS` (default none; they cannot be added later). Each provider's script names
-///      its endpoints. Provider ids come from `deploy/`.
+/// @dev The governor's owner, salt, and home and the counterpart provenance bar come from
+///      `deploy/governance.toml`, and the registry and treasury are step 1's, at the addresses
+///      that file predicts. From the environment: `GATEWAYS` (default none; they cannot be added
+///      later). Each provider's script names its endpoints. Provider ids come from `deploy/`.
 ///
 /// @dev The checks every deployment shares live in `script/deploy/`, which the tests deploy
 ///      through. What is checked here holds only in production: the salt and caller are the
@@ -64,8 +63,6 @@ abstract contract DeployProvider is Script {
         view
         returns (TransceiverConfig memory)
     {
-        uint256 bar = vm.envUint("MIN_COUNTERPART_PROVENANCE");
-        check(bar <= uint256(Provenance.Predetermined), "MIN_COUNTERPART_PROVENANCE names a grade");
         ChainContracts memory step1 = ChainDeploy.predict(g);
         return TransceiverConfig({
             gateways: vm.envOr("GATEWAYS", ",", new address[](0)),
@@ -77,7 +74,7 @@ abstract contract DeployProvider is Script {
             treasury: address(step1.treasury),
             chainRegistry: IChainRegistryRefs(address(step1.registry)),
             messageProvider: keccak256(bytes(_providerName())),
-            minCounterpartProvenance: Provenance(bar)
+            minCounterpartProvenance: g.minCounterpartProvenance
         });
     }
 

@@ -96,8 +96,10 @@ forge script script/Deploy<Provider>.s.sol --rpc-url <rpc> --broadcast --sender 
 The broadcaster must be the deployer the registry records for this chain: the entry for its own
 chain if governance added one, otherwise `currentDeployer`, which is `deployed_by` until a
 rotation. The salt is read from the provider's record. The
-governor's owner, salt, and home come from [`governance.toml`](governance.toml), and the
-registry and treasury are step 1's, at the addresses it predicts. The rest comes from the
+governor's owner, salt, and home, and `min_counterpart_provenance`, the lowest grade the
+transceiver accepts for a counterpart chain, come from [`governance.toml`](governance.toml), so
+every chain's transceiver starts with the same bar. The registry and treasury are step 1's, at
+the addresses it predicts. The rest comes from the
 environment, listed in [`DeployProvider.s.sol`](../script/DeployProvider.s.sol) and each
 provider's script (its endpoint addresses). `GATEWAYS` is fixed here: a transceiver's gateways
 cannot be added later. Provider ids come from this directory.

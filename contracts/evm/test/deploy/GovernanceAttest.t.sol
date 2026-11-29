@@ -66,6 +66,7 @@ contract GovernanceAttestTest is Test {
         assertEq(p.home.chainId, d.home.chainId, "home");
         assertEq(p.timelockDelay, d.timelockDelay, "timelock_delay");
         assertEq(p.proxyInitCodeHash, d.proxyInitCodeHash, "proxy_init_code_hash");
+        assertEq(uint8(p.minCounterpartProvenance), uint8(d.minCounterpartProvenance), "min_counterpart_provenance");
         assertEq(p.proposers[0], d.proposers[0], "proposers");
         assertEq(p.proposers[1], d.proposers[1], "proposers");
         assertEq(p.providers.length, d.providers.length, "providers");
