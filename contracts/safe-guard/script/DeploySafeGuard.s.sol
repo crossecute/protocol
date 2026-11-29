@@ -4,6 +4,7 @@ pragma solidity =0.8.30;
 import {Script} from "forge-std/Script.sol";
 import {ARACHNID, arachnidAddress, arachnidDeploy, check} from "evm-script/deploy/ProxyDeploy.sol";
 import {SafePolicyGuardBase} from "policy-engine/SafePolicyGuardBase.sol";
+import {AllowPolicy} from "policy-engine/policies/AllowPolicy.sol";
 import {Safe} from "safe-smart-account/Safe.sol";
 import {GuardManager} from "safe-smart-account/base/GuardManager.sol";
 import {ModuleManager} from "safe-smart-account/base/ModuleManager.sol";
@@ -20,6 +21,9 @@ contract DeploySafeGuard is Script {
 
     struct Release {
         address expected;
+        /// The policy-engine's `AllowPolicy`. It holds no state, so one copy serves every Safe's
+        /// installation configurations.
+        address allowPolicy;
         SourceAuthorityGuard.Pins pins;
     }
 
@@ -36,6 +40,10 @@ contract DeploySafeGuard is Script {
         return arachnidAddress(_initCode(_read(_file()).pins));
     }
 
+    function predictAllowPolicy() external pure returns (address) {
+        return arachnidAddress(type(AllowPolicy).creationCode);
+    }
+
     function run() external returns (address guard) {
         string memory toml = _file();
         Release memory release = _read(toml);
@@ -46,6 +54,7 @@ contract DeploySafeGuard is Script {
 
         vm.startBroadcast();
         guard = arachnidDeploy(initCode);
+        arachnidDeploy(type(AllowPolicy).creationCode);
         vm.stopBroadcast();
 
         _verifyGuard(release);
@@ -161,6 +170,7 @@ contract DeploySafeGuard is Script {
     function _read(string memory toml) private pure returns (Release memory) {
         return Release({
             expected: vm.parseTomlAddress(toml, ".address"),
+            allowPolicy: vm.parseTomlAddress(toml, ".allow_policy.address"),
             pins: SourceAuthorityGuard.Pins({
                 multiSendCallOnly: vm.parseTomlAddress(toml, ".multi_send_call_only.address"),
                 signMessageLib: vm.parseTomlAddress(toml, ".sign_message_lib.address"),
@@ -177,6 +187,10 @@ contract DeploySafeGuard is Script {
 
     function _checkAddress(Release memory release, bytes memory initCode) private pure {
         check(arachnidAddress(initCode) == release.expected, "this build matches the recorded guard address");
+        check(
+            arachnidAddress(type(AllowPolicy).creationCode) == release.allowPolicy,
+            "this build matches the recorded AllowPolicy address"
+        );
     }
 
     function _checkSafeCode(string memory toml, SourceAuthorityGuard.Pins memory pins) private view {
@@ -198,5 +212,8 @@ contract DeploySafeGuard is Script {
         CrossecuteGuard guard = CrossecuteGuard(release.expected);
         check(address(guard).code.length != 0, "the release guard has code");
         check(keccak256(abi.encode(guard.safePins())) == keccak256(abi.encode(release.pins)), "the guard's Safe pins");
+        check(
+            release.allowPolicy.codehash == keccak256(type(AllowPolicy).runtimeCode), "the release AllowPolicy has code"
+        );
     }
 }
