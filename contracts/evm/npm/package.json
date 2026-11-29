@@ -2,6 +2,20 @@
   "name": "@crossecute/protocol",
   "version": "0.4.0",
   "description": "Crossecute protocol interfaces, libraries and ABIs for integrators",
+  "keywords": [
+    "crossecute",
+    "cross-chain",
+    "multisig",
+    "safe",
+    "governance",
+    "interoperability",
+    "ccip",
+    "layerzero",
+    "hyperlane",
+    "wormhole",
+    "op-stack",
+    "solidity"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
