@@ -1,6 +1,6 @@
 # Foundry scripts reference
 
-A file-by-file reference of the SDK's Foundry scripting files: the script base contracts in `contracts` and the example script in `script`. It is written in the same form as [the naming and function reference](naming-spec.md), and the names follow the same rules. Each file has one sentence on what it is, and each function that another file calls, or that a user can run, has a row saying what it does, who calls it, and whether a user calls it.
+A file-by-file reference of the SDK's Foundry scripting files: the script base contracts in `contracts` and the example script in `script`. It is written in the same form as [the naming and function reference](naming-spec.md), and the names follow the same rules, except `_verifyConduit` and `_checkAuthorityRelaySelection`, which are reverting checks not named `require*`. Each file has one sentence on what it is, and each function that another file calls, or that a user can run, has a row saying what it does, who calls it, and whether a user calls it.
 
 The SDK part of the naming reference leaves these files out, and its "Called by" cells do not list their functions. Callers are matched by name and call syntax, not by a compiler.
 
@@ -15,13 +15,12 @@ Abstract Foundry script base that checks a destination receiver's authority sele
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `aggregate3Value(calls)`<br>_IAuthorityRelayMulticall · external payable_ | Multicall3-style batch entry point that carries several relay calls in one Safe transaction. | AuthorityRelayScript._authorityRelayBatchTx; also tests | Yes, via a multicall contract the Safe calls |
-| `selection()`<br>_IAuthorityRelayReceiver · external view_ | The destination receiver's selected authority update head and graph hash, read to confirm nothing changed. | AuthorityRelayScript._requireAuthorityRelaySelection; also tests | Yes, anyone reads it on the receiver |
 | `_writeAuthorityRelay(relay, destinationRpc, output)`<br>_AuthorityRelayScript · internal_ | Checks one relay against the destination fork and writes the source Safe's `relayAuthority` transaction as typed data. | tests only | Yes, from a Foundry script |
 | `_writeAuthorityRelayBatch(relays, destinationRpcs, multicall, output)`<br>_AuthorityRelayScript · internal_ | Checks every relay against its destination fork and writes one multicall Safe transaction that relays them all. | tests only | Yes, from a Foundry script |
 | `_authorityRelayBatchTx(relays, multicall)`<br>_AuthorityRelayScript · internal_ | Builds the single multicall Safe transaction for relays that share a source chain, Safe and nonce. | AuthorityRelayScript._writeAuthorityRelayBatch; also tests | Yes, from a Foundry script |
 | `_authorityRelayTx(relay, quoteAccount)`<br>_AuthorityRelayScript · internal_ | Quotes the relay fee and builds the Safe transaction that calls `relayAuthority` on the transmitter. | AuthorityRelayScript._writeAuthorityRelay, AuthorityRelayScript._authorityRelayBatchTx; also tests | Yes, from a Foundry script |
 
-Private helpers: `_requireAuthorityRelaySelection`, `_destinationFork`, `_safeRelayProposal`.
+Private helpers: `_checkAuthorityRelaySelection`, `_destinationFork`, `_safeRelayProposal`.
 
 
 #### `contracts/CrossecuteScript.sol`
@@ -33,9 +32,9 @@ Abstract Foundry script base that forks each destination, simulates batches as t
 | `_useHome(registry, transmitter_)`<br>_internal_ | Takes the `--fork-url` chain as the conduit's home and reverts unless the registry places the transmitter's transceiver and the transceiver's CREATE2 places the transmitter. | Example.run | Yes, from a Foundry script |
 | `_useDestination(rpcUrl)`<br>_internal_ | Creates and registers a fork of a destination RPC and returns its chain id (first overload at the latest block, second at a fixed block). | Example.run | Yes, from a Foundry script |
 | `_useDestination(rpcUrl, blockNumber)`<br>_internal_ | Creates and registers a fork of a destination RPC and returns its chain id (first overload at the latest block, second at a fixed block). | Example.run | Yes, from a Foundry script |
-| `_selectHome()`<br>_internal_ | Switches to the home fork; virtual so a test can run every chain in one EVM. | CrossecuteScript._registerDestination, CrossecuteScript._requireConduit, CrossecuteScript._receiverOn, CrossecuteScript._plan, CrossecuteScript._safeTx, CrossecuteScript._broadcast, MerklePackageScript._queue, MerklePackageScript._observeReceiver; also tests | Overridable hook (tests); scripts do not call it |
+| `_selectHome()`<br>_internal_ | Switches to the home fork; virtual so a test can run every chain in one EVM. | CrossecuteScript._registerDestination, CrossecuteScript._verifyConduit, CrossecuteScript._receiverOn, CrossecuteScript._plan, CrossecuteScript._safeTx, CrossecuteScript._broadcast, MerklePackageScript._queue, MerklePackageScript._observeReceiver; also tests | Overridable hook (tests); scripts do not call it |
 | `_selectDestination(chainId)`<br>_internal_ | Switches to a destination's fork; virtual so a test can run every chain in one EVM. | CrossecuteScript._simulate, MerklePackageScript._observeReceiver; also tests | Overridable hook (tests); scripts do not call it |
-| `_requireConduit(registry)`<br>_internal_ | Reverts unless the registry's prediction of the transmitter's transceiver, and that transceiver's CREATE2 of the transmitter, both hold. | CrossecuteScript._useHome; also tests | Overridable hook (tests); runs inside `_useHome` |
+| `_verifyConduit(registry)`<br>_internal_ | Reverts unless the registry's prediction of the transmitter's transceiver, and that transceiver's CREATE2 of the transmitter, both hold. | CrossecuteScript._useHome; also tests | Overridable hook (tests); runs inside `_useHome` |
 | `_receiverOn(chainId)`<br>_internal_ | The conduit's receiver on an EVM destination: the recorded one once bootstrapped, else the home transceiver's prediction. | CrossecuteScript._add, MerklePackageScript._observeReceiver; also tests | Yes, from a Foundry script |
 | `_add(chainId, calls, attributes)`<br>_internal_ | Simulates calls as the receiver on a destination and queues them; the first batch to an unbootstrapped destination becomes its bootstrap. | Example.run; also tests | Yes, from a Foundry script |
 | `_simulate(chainId, receiver, calls)`<br>_internal_ | Runs calls with the receiver as sender on the destination fork, checks its balance, and returns the gas used. | CrossecuteScript._add, MerklePackageScript._queue | Yes, from a Foundry script (subclasses) |
@@ -76,7 +75,7 @@ Example Foundry script that simulates ownership transfers on two destinations an
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `transferOwnership(newOwner)`<br>_IOwnable · external_ | Interface for the example's target contract; the plan calls it as the receiver. | Example._transfer; also tests | Target contract's own function |
-| `run()`<br>_Example · external_ | Entry point: uses the home chain, forks two destinations, queues a `transferOwnership` batch on each, then writes the plan and Safe transaction files. | tests only | Yes, run with `forge script` |
+| `transferOwnership(newOwner)`<br>_IOwnable · external_ | Interface for the example's target contract; the plan calls it as the receiver. | Example._transfer | Target contract's own function |
+| `run()`<br>_Example · external_ | Entry point: uses the home chain, forks two destinations, queues a `transferOwnership` batch on each, then writes the plan and Safe transaction files. | none found | Yes, run with `forge script` |
 
 Private helpers: `_transfer`.
