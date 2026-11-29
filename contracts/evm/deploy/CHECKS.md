@@ -491,14 +491,18 @@ and [provider size and fee checks](../../../docs/benchmarks/safe-signed-dispatch
 ### Pinned provider checks for a release candidate
 
 Run `contracts/evm/script/check-provider-forks.sh layerzero` and
-`contracts/evm/script/check-provider-forks.sh ccip` from the repo root. The
-[provider forks workflow](../../../.github/workflows/provider-forks.yml) also runs on a selected
-candidate ref and before protocol npm staging. The script verifies the block hashes and requires
-every named suite to run without skips. It uses public RPCs by default. Set `ETH_RPC_URL`,
-`ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or `OPTIMISM_RPC_URL` to an archival
-RPC for the same chain if the public endpoint cannot serve the pinned state.
-In GitHub Actions, `PROVIDER_FORK_` followed by one of those variable names overrides a
-public endpoint. The workflow uses the script defaults when no override is configured.
+`contracts/evm/script/check-provider-forks.sh ccip` from the repo root. The script verifies the
+block hashes, runs every fork suite under `test/fork` (it refuses one missing from its lists),
+and fails on any test that does not pass, a skip included. Locally it uses public RPCs by
+default. Set `ETH_RPC_URL`, `ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or
+`OPTIMISM_RPC_URL` to an archival RPC for the same chain if the public endpoint cannot serve
+the pinned state. `PROVIDER_FORK_BLOCKS=latest` forks the chain heads instead of the pinned
+blocks.
+
+The [provider forks workflow](../../../.github/workflows/provider-forks.yml) runs the script on
+pull requests and pushes to `main` that change `contracts/evm`, weekly, on demand, and before
+protocol npm staging. Each RPC URL comes from the repository variable `PROVIDER_FORK_` followed
+by its name, and an unset one fails the job. The weekly run also forks the chain heads.
 
 - LayerZero uses deployed endpoints and OFTs for source quote and send, and real OFT and
   endpoint compose code to execute bootstrap and payloads. A reverted compose stays queued
@@ -528,9 +532,9 @@ to replay the same chain state.
 Run from `contracts/evm` with RPCs that can serve account state at these heights.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26452787 FRAXTAL_FORK_BLOCK=44161882 ARBITRUM_FORK_BLOCK=525772439 \
 forge test --match-contract '^(LzDvnForkTest|LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -560,7 +564,7 @@ It showed who sends what:
   still could not quote a message: the pin is per conduit.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com ETH_FORK_BLOCK=26458885 \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co ETH_FORK_BLOCK=26458885 \
 forge test --match-contract LzConduitDvnForkTest -vv
 ```
 
@@ -580,9 +584,9 @@ on each, so Fraxtal's deterministic deployer holds for it too. Delivery gas is i
 | Arbitrum One | 526,037,294 | `0x6464dfa11fc92945cbed4c56038dda469ae9ae4619d012aa0c5cde1be4fe167e` |
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26458714 FRAXTAL_FORK_BLOCK=44198047 ARBITRUM_FORK_BLOCK=526037294 \
 forge test --match-contract '^(LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -603,9 +607,9 @@ The run used Forge 1.8.1, solc 0.8.28, and protocol code from
 Run from `contracts/evm` with RPCs that serve state at these heights.
 
 ```sh
-ETH_RPC_URL=https://ethereum-rpc.publicnode.com \
-FRAXTAL_RPC_URL=https://fraxtal-rpc.publicnode.com \
-ARBITRUM_RPC_URL=https://arb1.arbitrum.io/rpc \
+ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
+FRAXTAL_RPC_URL=https://rpc.frax.com \
+ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
 ETH_FORK_BLOCK=26452948 FRAXTAL_FORK_BLOCK=44163272 ARBITRUM_FORK_BLOCK=525780069 \
 forge test --match-contract LzOftSignedForkTest -vv
 ```
