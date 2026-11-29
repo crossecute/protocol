@@ -246,3 +246,7 @@ sequenceDiagram
 ```
 
 Both unsigned and Safe-signed conduits can use the OFT route. [OFT binding specification](docs/providers/layerzero-oft-spec.md)
+
+## License
+
+[MIT](LICENSE). Vendored files under `contracts/evm/lib` keep the license named in their SPDX header.
