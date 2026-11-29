@@ -148,6 +148,12 @@ and trust assumptions.
   chain added after the first, need the generation that deployed each chain (the governor's
   receivers sit at other addresses there), and reading the pending pairs from the registries
   would replace naming them.
+- **forge-attest cannot attest `3-bootstrap.json`.** v1.4.0 passes a batch's MultiSend calldata
+  to `cast` as one argument, and file 3's is over Linux's 128 KiB limit for one, so its claim
+  fails. It also runs `forge` only at a repository's root, which the configs' `producer_setup`
+  works around. Both need forge-attest releases (the first is
+  [forge-attest#60](https://github.com/crossecute/forge-attest/pull/60)); until it lands, file 3 has no
+  attestation ([deploy README](../contracts/evm/deploy/README.md#attesting-the-governance-payloads)).
 - **Gating inbound on `Live`, or binding `markLive` to a deployer.** Inbound authentication uses
   the registry's prediction for a `Pending` entry, and `markLive` marks whatever the entry holds
   when it executes. Operators cover both in the deployment procedure (README, "Marking a

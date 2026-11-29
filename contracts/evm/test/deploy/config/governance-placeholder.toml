@@ -1,0 +1,30 @@
+# NOT PRODUCTION. Placeholder governance inputs, which governance-placeholder.attest.toml pins the
+# payloads of. The owner and deployer are anvil's public test accounts 1 and 0, whose keys are
+# public, the governor's salt is zero, and the provider salts are 1 to 6. Every other value is
+# deploy/governance.toml's, which GovernanceAttestTest checks.
+
+home = "ethereum"
+owner = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+salt = "0x0000000000000000000000000000000000000000000000000000000000000000"
+deployed_by = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+timelock_delay = 172800
+proposers = ["layerzero", "ccip"]
+proxy_init_code_hash = "0x825940f5905807e2b38780497d34b22480ffdb4cd09cdfd4720a194910beada6"
+
+[providers.layerzero]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000001"
+
+[providers.ccip]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000002"
+
+[providers.hyperlane]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000003"
+
+[providers.wormhole]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000004"
+
+[providers.op-stack-l1-l2]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000005"
+
+[providers.op-stack-l2-l2]
+salt = "0x0000000000000000000000000000000000000000000000000000000000000006"

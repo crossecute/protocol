@@ -1,0 +1,106 @@
+# forge-attest claims for the governance payloads (script/GovernancePayloads.s.sol), the files the
+# governor's owner and the executors submit at launch. The procedure is in README.md, "Attesting
+# the governance payloads". Every <...> value and every blank pin is filled at release, and the
+# run fails until each is.
+#
+# test/deploy/config/governance-placeholder.attest.toml is this file with placeholder values and
+# every hash pinned. GovernanceAttestTest holds the two to the same producer_setup and the same
+# files.
+
+producer_repo   = "https://github.com/crossecute/protocol"
+# The commit whose deploy/ is final: every file the script reads is under deploy/.
+producer_commit = "<release commit, full SHA>"
+# forge-attest v1.4.0 runs forge at the clone's root, and the Foundry project is contracts/evm.
+# This makes the root a copy of contracts/evm and puts ../safe-guard/src where its remapping
+# expects it, so every source path relative to the project root is the one a checkout compiles.
+producer_setup  = "git submodule update --init --depth 1 contracts/evm/lib/forge-std contracts/evm/lib/openzeppelin-contracts contracts/evm/lib/openzeppelin-contracts-upgradeable && cp -R contracts/evm/. . && mkdir ../safe-guard && cp -R contracts/safe-guard/src ../safe-guard/src"
+# The first line of `forge --version` on the machine that pins the hashes, without "forge Version: ".
+expected_forge_version = "<forge version>"
+
+[[run]]
+script = "script/GovernancePayloads.s.sol:GovernancePayloads"
+
+[run.defaults]
+input_format = "tx-builder"
+# The governor's owner's Safe version, which picks the MultiSendCallOnly that packs files 1, 3 and 5.
+safe_version = "<owner Safe version>"
+
+# Files 1, 3 and 5 are the governor's owner's Safe transactions on the home. Each batch declares
+# its Safe in meta.createdFromSafeAddress, which safe_address must equal. Their nonces are the
+# owner Safe's next three, in submission order; if the Safe executes anything in between, re-pin
+# the later nonces with their canonical and safeTxHash pins. The output sha256 does not move.
+[[run.claim]]
+output_path  = "out/governance/1-prepare-home.json"
+safe_network = "ethereum"
+safe_address = "<governance.toml owner>"
+safe_nonce   = "<owner Safe nonce for file 1>"
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+expected_safe_tx_hash     = ""
+
+# Files 2 and 4 are not Safe transactions: anyone calls the timelock's executeBatch after the
+# delay, and it executes only the operation file 1 or 3 scheduled. forge-attest reads a batch
+# only once it is bound to a Safe and its Solidity cross-check refuses the zero address, so they
+# are bound to 0x...dEaD, which is no Safe. The safeTxHash is not pinned, since no one signs it,
+# and live = false keeps them from every Transaction Service.
+[[run.claim]]
+output_path  = "out/governance/2-execute-registry-ethereum.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+
+# forge-attest v1.4.0 cannot attest this claim: the MultiSend payload exceeds the 128 KiB a single
+# argument may take, so its cast derivation hashes empty calldata and the Solidity cross-check
+# fails. The run needs a forge-attest release that fixes it (README.md, "Attesting the governance
+# payloads").
+[[run.claim]]
+output_path  = "out/governance/3-bootstrap.json"
+safe_network = "ethereum"
+safe_address = "<governance.toml owner>"
+safe_nonce   = "<owner Safe nonce for file 3>"
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+expected_safe_tx_hash     = ""
+
+[[run.claim]]
+output_path  = "out/governance/4-execute-registry-arbitrum.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+
+[[run.claim]]
+output_path  = "out/governance/4-execute-registry-base.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+
+[[run.claim]]
+output_path  = "out/governance/4-execute-registry-fraxtal.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+
+[[run.claim]]
+output_path  = "out/governance/4-execute-registry-optimism.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+
+[[run.claim]]
+output_path  = "out/governance/5-connect.json"
+safe_network = "ethereum"
+safe_address = "<governance.toml owner>"
+safe_nonce   = "<owner Safe nonce for file 5>"
+expected_output_sha256    = ""
+expected_canonical_sha256 = ""
+expected_safe_tx_hash     = ""
