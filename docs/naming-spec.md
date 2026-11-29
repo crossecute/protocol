@@ -2149,8 +2149,8 @@ The `crossecute` command-line entry point: checks unsigned-mode plans, proposes,
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `signedQueue(command, draftPath, owners)`<br>_local_ | Proposes, confirms or exports a signed bundle through Safe Queue, signing with a Ledger via `cast`. | cli.main | Yes, `crossecute signed-propose\|signed-confirm\|signed-export` |
-| `check(planPath, safeTxPath)`<br>_local_ | Verifies an unsigned-mode plan and prints its Safe transaction hashes. | cli (type alias or module-level code), cli.main; also tests | Yes, `crossecute check` |
+| `signedQueue(command, draftPath, owners)`<br>_local_ | Proposes, confirms or exports a signed bundle through Safe Queue; proposing and confirming take `--attest` with `--producer`, or `--no-attest`, and sign with a Ledger via `cast`. | cli.main | Yes, `crossecute signed-propose\|signed-confirm\|signed-export` |
+| `check(planPath, safeTxPath, expectedSafeTxHash)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli (type alias or module-level code), cli.main; also tests | Yes, `crossecute check` |
 | `authorityRelay(configPath, directory)`<br>_local_ | Reads a relay config and scaffolds the Forge Attest proposal for a receiver's next authority update. | cli.main | Yes, `crossecute authority-relay` |
 | `main({…})`<br>_local_ | Dispatches `check`, `authority-relay` and `signed-propose\|confirm\|export` from the command line. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
 
@@ -2172,9 +2172,33 @@ TypeScript twins of the protocol's ERC-7930 and payload encoders (`Erc7930`, `Ch
 Private helpers: `chainRef`, `lengthByte`.
 
 
+#### `ts/src/forgeAttest.ts`
+
+The Forge Attest version the SDK runs (`FORGE_ATTEST_REPO`, `FORGE_ATTEST_COMMIT`) and the checks that tie an `attest.toml` and a `--json` verdict to the producer (`AttestedProducer`) a signer pinned.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `parseProducerPin(pin)`<br>_exported_ | Parses a `<repo>@<commit>` producer pin, throwing unless the commit is a full lowercase object name. | cli.signedQueue; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireConfigProducer(config, expected)`<br>_exported_ | Throws unless `attest.toml` sets `producer_repo` and `producer_commit` exactly once each, to the pinned producer. | forgeAttestRunner.attestPinned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireAttestedBundle(verdict, draft, expected)`<br>_exported_ | Throws unless the verdict attests, names the pinned producer, and has exactly one claim for the bundle's Safe transaction that passed on its Safe, nonce and domain (and chain, in a multi-claim verdict); returns the producer. | safeQueue.sign | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `fields`, `text`.
+
+
+#### `ts/src/forgeAttestRunner.ts`
+
+Fetches the pinned Forge Attest and runs it on a claim, for the CLI.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `runForgeAttest(checkout, config)`<br>_exported_ | Runs a checkout's `attest.sh --json` on a config and returns the parsed verdict, throwing if there is none or the exit status disagrees with it. | forgeAttestRunner.attestPinned; also tests | No (not re-exported from the package entry) |
+| `attestPinned(config, producer)`<br>_exported_ | Throws before fetching anything unless the config names the producer, then runs the pinned Forge Attest on a copy of the checked text. | cli.signedQueue; also tests | No (not re-exported from the package entry) |
+| `withForgeAttest(use)`<br>_exported_ | Checks `FORGE_ATTEST_COMMIT` out into a temporary directory, calls `use` with it and removes it. | forgeAttestRunner.attestPinned | No (not re-exported from the package entry) |
+
+
 #### `ts/src/index.ts`
 
-Package entry that re-exports every module except `json.ts` and `cli.ts`.
+Package entry that re-exports every module except `json.ts`, `forgeAttestRunner.ts` and `cli.ts`.
 
 
 #### `ts/src/json.ts`
@@ -2183,12 +2207,12 @@ Strict readers for exported JSON (decimal-string integers, complete hex bytes, e
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, merkle (type alias or module-level code), merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, merkle.merklePackageToJsonObject, plan.parsePlan, safeQueue.matchingTransaction, safeTx.parseSafeTxFields, safeTx.parseSafeTxTypedData | No (not re-exported from the package entry) |
+| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, forgeAttest.requireAttestedBundle, merkle (type alias or module-level code), merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, merkle.merklePackageToJsonObject, plan.parsePlan, safeQueue.matchingTransaction, safeTx.parseSafeTxFields, safeTx.parseSafeTxTypedData | No (not re-exported from the package entry) |
 | `bytesHex(v, at)`<br>_exported_ | Reads complete hex bytes as lowercase hex or throws. | bundle.signedTxFromJSON, cli.authorityRelay, cli.signWithLedger, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.propose, safeQueue.checkedSignature, safeTx.parseSafeTxFields | No (not re-exported from the package entry) |
-| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | bundle.deliveryBundleFromJsonObject, merkle.merklePackageFromJsonObject, safeQueue.matchingTransaction; also tests | No (not re-exported from the package entry) |
-| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, cli.signedQueue, plan.parsePlan, safeQueue (type alias or module-level code), safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.exportBundle, safeQueue.SafeQueue.propose, safeQueue.confirmations, safeQueue.matchingTransaction; also tests | No (not re-exported from the package entry) |
+| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | bundle.deliveryBundleFromJsonObject, cli.check, forgeAttest.requireAttestedBundle, merkle.merklePackageFromJsonObject, safeQueue.matchingTransaction, safeTx.requireSafeTx; also tests | No (not re-exported from the package entry) |
+| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, cli.signedQueue, forgeAttest.requireAttestedBundle, plan.parsePlan, safeQueue (type alias or module-level code), safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.exportBundle, safeQueue.SafeQueue.propose, safeQueue.confirmations, safeQueue.matchingTransaction; also tests | No (not re-exported from the package entry) |
 | `object(v, keys, at)`<br>_exported_ | Requires an object with exactly the given keys. | bundle.deliveryBundleFromJsonObject, bundle.signedTxFromJSON, cli.authorityRelay, merkle.merklePackageFromJsonObject | No (not re-exported from the package entry) |
-| `array(v, at)`<br>_exported_ | Requires an array. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.confirmations | No (not re-exported from the package entry) |
+| `array(v, at)`<br>_exported_ | Requires an array. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, forgeAttest.requireAttestedBundle, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.confirmations | No (not re-exported from the package entry) |
 
 
 #### `ts/src/lzOft.ts`
@@ -2234,18 +2258,18 @@ Parses and checks the unsigned-mode plan file.
 |---|---|---|---|
 | `parsePlan(json)`<br>_exported_ | Parses and type-checks a plan file without checking calls against batches. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `homeCalldata(batch)`<br>_exported_ | The transmitter calldata that carries a batch. | plan.requirePlan | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requirePlan(plan)`<br>_exported_ | Throws unless every home call is the transmitter call its batch implies and only the first call carries value. | cli.check, safeTx.requireSafeTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requirePlan(plan)`<br>_exported_ | Throws unless every home call is the transmitter call its batch implies and only the first call carries value. | cli.check, safeTx.requirePlanCarriedBy; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 
 #### `ts/src/safeQueue.ts`
 
-Client for Safe's Queue API that proposes a signed bundle, confirms it and exports owners' confirmations.
+Client for Safe's Queue API that proposes a signed bundle, confirms it and exports owners' confirmations. A signing call takes a `SafeQueueSigner`: `address`, `attest` (the expected producer and a function that runs Forge Attest, or `null`), `acknowledge` (given the notice, the bundle and the attested producer or `null`) and `signTypedData`.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `SafeQueue.constructor({…})`<br>_exported_ | Sets the API base URL and optional API key. | none found (user-facing entry) | Yes (SDK API, through the class) |
-| `SafeQueue.propose(input, signer)`<br>_exported_ | Signs the unsigned bundle, posts it as a new queued Safe transaction, checks the queue recorded the proposer's confirmation and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
-| `SafeQueue.confirm(input, signer)`<br>_exported_ | Signs and posts the signer's confirmation for the queued transaction (refused if already executed or already confirmed) and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.propose(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs the unsigned bundle, posts it as a new queued Safe transaction, checks the queue recorded the proposer's confirmation and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.confirm(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs and posts the signer's confirmation for the queued transaction (refused if already executed or already confirmed) and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
 | `SafeQueue.exportBundle(input, owners)`<br>_exported_ | Exports the selected owners' confirmations as a bundle for a destination quorum. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
 
 Private helpers: `unsignedDraft`, `fields`, `matchingTransaction`, `checkedSignature`, `sign`, `confirmations`, `SafeQueue.request`, `SafeQueue.getTransaction`.
@@ -2260,10 +2284,12 @@ Reads, writes and checks Safe transaction typed data and hashes, and the MultiSe
 | `parseSafeTxTypedData(json)`<br>_exported_ | Parses Safe transaction typed data, refusing any other shape. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `serializeSafeTxFields(tx)`<br>_exported_ | The ten `SafeTx` fields as JSON strings. | bundle.signedTxToJSON, cli.signWithLedger, safeQueue (type alias or module-level code), safeQueue.SafeQueue.propose, safeTx.serializeSafeTxTypedData; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `parseSafeTxFields(m)`<br>_exported_ | Inverse of `serializeSafeTxFields`. | bundle.signedTxFromJSON, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.parseSafeTxTypedData | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `safeTxHashes({…})`<br>_exported_ | The domain hash, message hash and Safe transaction hash a signer's device shows. | authority.prepareAuthorityExecution, authority.submissionHash, authorityAttest.scaffold, bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, cli.check, safeQueue (type alias or module-level code), safeQueue.matchingTransaction; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `multiSendCalldata({…})`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authority.buildAuthorityProposal, safeTx.requireSafeTx | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requireSafeTx(plan, envelope)`<br>_exported_ | Throws unless the typed data is the one Safe transaction that carries the plan. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeTxHashes({…})`<br>_exported_ | The domain hash, message hash and Safe transaction hash a signer's device shows. | authority.prepareAuthorityExecution, authority.submissionHash, authorityAttest.scaffold, bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, cli.check, forgeAttest.requireAttestedBundle, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.requireSafeTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `multiSendCalldata({…})`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authority.buildAuthorityProposal, safeTx.requirePlanCarriedBy | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireSafeTx(plan, envelope, expectedSafeTxHash)`<br>_exported_ | Throws unless the typed data is the one Safe transaction that carries the plan and, when an expected hash is given, hashes to it. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `serializeSafeTxTypedData({…})`<br>_exported_ | Forge Attest and `cast wallet sign` EIP-712 input with lossless decimal integers. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `requirePlanCarriedBy`.
 
 
 #### `ts/src/signed.ts`

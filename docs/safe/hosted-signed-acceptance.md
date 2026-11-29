@@ -17,18 +17,24 @@ separate disposable Safe and receiver for each case, or use distinct Safe nonces
 same route. Record the Safe nonce, receiver nonce, target state, and Merkle registration state
 before collecting signatures.
 
-For each unsigned bundle, use an authorized `SAFE_API_KEY` and the candidate SDK CLI:
+For each unsigned bundle, use an authorized `SAFE_API_KEY` and the candidate SDK CLI.
+`ATTEST_CONFIG` is the `attest.toml` whose claim derives the bundle's Safe transaction, and
+`PRODUCER` is the `<repo>@<commit>` each owner reviewed and types for themselves:
 
 ```bash
-crossecute signed-propose "$UNSIGNED_BUNDLE" "$OWNER_A"
-crossecute signed-confirm "$UNSIGNED_BUNDLE" "$OWNER_B"
+crossecute signed-propose "$UNSIGNED_BUNDLE" "$OWNER_A" --attest "$ATTEST_CONFIG" --producer "$PRODUCER"
+crossecute signed-confirm "$UNSIGNED_BUNDLE" "$OWNER_B" --attest "$ATTEST_CONFIG" --producer "$PRODUCER"
 crossecute signed-export "$UNSIGNED_BUNDLE" "$OWNER_A" "$OWNER_B" > "$DELIVERY_BUNDLE"
 ```
 
+For a bundle no Forge script produces, such as one built in TypeScript, replace `--attest` and
+`--producer` with `--no-attest` and record why. The owner then relies on reviewing the
+destination calls in the bundle.
+
 Confirm that both proposals appear pending in the hosted queue with their expected Safe
-transaction hashes. Every signer uses the SDK's acknowledgment prompt and checks the home
-Safe, destination receiver, and calls before signing on the Ledger. Leave both proposals
-pending and leave the Merkle root unregistered throughout the delivery test.
+transaction hashes. Every signer uses the SDK's acknowledgment prompt and checks the producer
+it names, the home Safe, destination receiver, and calls before signing on the Ledger. Leave
+both proposals pending and leave the Merkle root unregistered throughout the delivery test.
 
 ## Verify independent delivery
 
@@ -59,7 +65,8 @@ contract reads:
    reverts. Verify no second execution event or target effect, and record the receiver's
    execution state and the destination block used for the replay check.
 
-Record the source and destination block numbers, queue lookup hashes, destination receipts,
-the target and nonce readings, and the replay outcome. Keep the RPC and queue credentials
+Record the source and destination block numbers, each signer's producer pin or reason for
+`--no-attest`, queue lookup hashes, destination receipts, the target and nonce readings, and
+the replay outcome. Keep the RPC and queue credentials
 out of the record. Hosted signing and independent delivery are verified only after both
 cases pass on the disposable route with the Ledger signers.
