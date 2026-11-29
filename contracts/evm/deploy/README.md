@@ -317,25 +317,20 @@ At release:
 Do not run `--attest` with this config: it proposes every claim at once, so files 3 and 5 would
 be queued alongside file 1.
 
-forge-attest v1.4.0 has three limits here:
+forge-attest v1.4.1 has two limits here:
 
 - It runs `forge` at the clone's root. `producer_setup` copies `contracts/evm` there and
   `contracts/safe-guard/src` beside it, so every source path relative to the project root is a
   checkout's, and the files are byte for byte the ones a checkout writes.
-- It cannot attest `3-bootstrap.json`. Its calls packed into one MultiSend make calldata over the
-  128 KiB Linux allows one command-line argument, so the cast derivation hashes empty calldata
-  and the Solidity cross-check fails. The release needs a forge-attest release with the fix
-  ([forge-attest#60](https://github.com/crossecute/forge-attest/pull/60)), pinned in the workflow
-  and checked out for the run.
 - It does not require every file under forge's `out/` to be claimed. `GovernanceAttestTest`
   checks that the script writes exactly the files both configs name.
 
 [`governance-placeholder.attest.toml`](../test/deploy/config/governance-placeholder.attest.toml)
 is the same config on placeholder inputs, anvil's public test accounts as owner and deployer,
-with every hash pinned and file 3 left unclaimed. The `governance-attest` workflow runs it on
-every change under `contracts/evm/`, and `GovernanceAttestTest` checks its files' sha256 in
-`forge test`, file 3's included. A change that moves the payloads fails both until its pins move
-with it. To read the new values, commit the change and run, from the repository root:
+with every hash pinned. The `governance-attest` workflow runs it on every change under
+`contracts/evm/`, and `GovernanceAttestTest` checks its files' sha256 in `forge test`. A change
+that moves the payloads fails both until its pins move with it. To read the new values, commit
+the change and run, from the repository root:
 
 ```
 sed -e "s|^producer_repo .*|producer_repo   = \"file://$PWD\"|" \
@@ -345,10 +340,7 @@ sed -e "s|^producer_repo .*|producer_repo   = \"file://$PWD\"|" \
   | jq -r '.claims[] | [.output_path, .hashes.output_sha256, .hashes.canonical_sha256, .hashes.safe_tx] | @tsv'
 ```
 
-File 3's sha256, which `GovernanceAttestTest` pins, is that of
-`out/governance/placeholder/3-bootstrap.json` after
-`forge script test/deploy/PlaceholderGovernancePayloads.s.sol` in `contracts/evm`. A failing
-workflow run prints the other values in its log.
+A failing workflow run also prints them in its log.
 
 ## Marking a chain live
 

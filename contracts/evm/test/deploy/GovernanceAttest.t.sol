@@ -17,10 +17,6 @@ contract GovernanceAttestTest is Test {
     string internal constant RELEASE_DIR = "out/governance/";
     string internal constant PLACEHOLDER_DIR = "out/governance/placeholder/";
 
-    /// @dev The placeholder `3-bootstrap.json`'s, which the placeholder config leaves unclaimed
-    ///      while forge-attest v1.4.0 cannot attest it.
-    bytes32 internal constant BOOTSTRAP_SHA256 = 0xf039112f5873da3c8760d270d5111590eab53f010b992eca8b61366ef25fc63a;
-
     /// @dev Optimized bytecode fixes the addresses the payloads name; coverage builds without it.
     function test_thePlaceholderRunWritesItsPinnedFiles() public {
         skipUnderCoverage();
@@ -38,7 +34,6 @@ contract GovernanceAttestTest is Test {
             string memory pin = vm.parseTomlString(toml, string.concat(_claim(i), ".expected_output_sha256"));
             assertEq(_sha256(files[i]), vm.parseBytes32(string.concat("0x", pin)), files[i]);
         }
-        assertEq(_sha256(string.concat(PLACEHOLDER_DIR, "3-bootstrap.json")), BOOTSTRAP_SHA256, "3-bootstrap.json");
     }
 
     function test_theReleaseConfigNamesTheSameFiles() public view {

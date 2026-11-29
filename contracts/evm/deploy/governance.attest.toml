@@ -10,7 +10,7 @@
 producer_repo   = "https://github.com/crossecute/protocol"
 # The commit whose deploy/ is final: every file the script reads is under deploy/.
 producer_commit = "<release commit, full SHA>"
-# forge-attest v1.4.0 runs forge at the clone's root, and the Foundry project is contracts/evm.
+# forge-attest v1.4.1 runs forge at the clone's root, and the Foundry project is contracts/evm.
 # This makes the root a copy of contracts/evm and puts ../safe-guard/src where its remapping
 # expects it, so every source path relative to the project root is the one a checkout compiles.
 producer_setup  = "git submodule update --init --depth 1 contracts/evm/lib/forge-std contracts/evm/lib/openzeppelin-contracts contracts/evm/lib/openzeppelin-contracts-upgradeable && cp -R contracts/evm/. . && mkdir ../safe-guard && cp -R contracts/safe-guard/src ../safe-guard/src"
@@ -51,10 +51,6 @@ live         = false
 expected_output_sha256    = ""
 expected_canonical_sha256 = ""
 
-# forge-attest v1.4.0 cannot attest this claim: the MultiSend payload exceeds the 128 KiB a single
-# argument may take, so its cast derivation hashes empty calldata and the Solidity cross-check
-# fails. The run needs a forge-attest release that fixes it (README.md, "Attesting the governance
-# payloads").
 [[run.claim]]
 output_path  = "out/governance/3-bootstrap.json"
 safe_network = "ethereum"

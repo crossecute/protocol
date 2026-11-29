@@ -14,11 +14,8 @@ producer_repo   = "https://github.com/crossecute/protocol"
 producer_commit = "0000000000000000000000000000000000000000"
 producer_setup  = "git submodule update --init --depth 1 contracts/evm/lib/forge-std contracts/evm/lib/openzeppelin-contracts contracts/evm/lib/openzeppelin-contracts-upgradeable && cp -R contracts/evm/. . && mkdir ../safe-guard && cp -R contracts/safe-guard/src ../safe-guard/src"
 
-# 3-bootstrap.json is unclaimed because forge-attest v1.4.0 cannot attest it (the release
-# config's comment on it); GovernanceAttestTest pins its output sha256 instead.
 [[run]]
 script = "test/deploy/PlaceholderGovernancePayloads.s.sol:PlaceholderGovernancePayloads"
-unclaimed = ["out/governance/placeholder/3-bootstrap.json"]
 
 [run.defaults]
 input_format = "tx-builder"
@@ -39,6 +36,14 @@ safe_nonce   = "0"
 live         = false
 expected_output_sha256    = "f6fbaf83468a05d41ca3cf04c61cadcd06df4058c76f48192e1f5dad1546df10"
 expected_canonical_sha256 = "79421e2fda4ae4c8deb9e817481358a2202b75bf8f2a6391188e39f1fbad908f"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/3-bootstrap.json"
+safe_address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+safe_nonce   = "1"
+expected_output_sha256    = "f039112f5873da3c8760d270d5111590eab53f010b992eca8b61366ef25fc63a"
+expected_canonical_sha256 = "9f178e5a2e8e1a8f6e79a448a8ec9ba49a16ec53cc38c0cf64eca9aa9dc5d345"
+expected_safe_tx_hash     = "0x72176ee48a12e3d23e440bf8d02a3c759928d3c5003961c3cac57b2c87007439"
 
 [[run.claim]]
 output_path  = "out/governance/placeholder/4-execute-registry-arbitrum.json"
