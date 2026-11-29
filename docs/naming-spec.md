@@ -2,7 +2,7 @@
 
 The naming rules for `crossecute/protocol` and the `crossecute/sdk` that tracks it, followed by a file-by-file reference of the code. Each file has one sentence on what it is. Each function that another file calls, or that a user can call, has a row saying what it does, who calls it, and whether a user calls it. New functions follow the rules below, and a rename that breaks a rule is a bug in the rename.
 
-Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK, with the names it took in the protocol 0.3.0 sync. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
+Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK as of `@crossecute/sdk` 0.5.0. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
 
 ## How to read the tables
 
@@ -1970,8 +1970,6 @@ Library plus LayerZero interfaces that detect whether a sender's send config req
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `messageProvider()`<br>_ILzConduitTransceiver · external view_ | The provider key the transceiver serves, compared with `keccak256("layerzero")` to detect a native LayerZero conduit. | LzDvn.isDeadDvnRequired; also tests | LayerZero conduit's own function (read-only) |
-| `providerIdFor(chainKey)`<br>_ILzConduitTransceiver · external view_ | The LayerZero endpoint id for a chain key. | LzDvn.isDeadDvnRequired; also tests | LayerZero conduit's own function (read-only) |
 | `endpoint()`<br>_ILzConduit · external view_ | The conduit's LayerZero endpoint. | LzOftConduitFactory._authenticateBootstrap, LzOftConduitFactory._homeEid, LzOftReceiver.initialize, LzDvn.isDeadDvnRequired; also tests | LayerZero conduit's own function (read-only) |
 | `getSendLibrary(sender, eid)`<br>_ILzSendConfig · external view_ | The send library an OApp uses toward an endpoint id. | LzDvn.isDeadDvnRequired; also tests | LayerZero endpoint function (read-only) |
 | `getConfig(oapp, lib, eid, configType)`<br>_ILzSendConfig · external view_ | The send ULN config of an OApp, library and endpoint id. | LzDvn.isDeadDvnRequired; also tests | LayerZero endpoint function (read-only) |
@@ -1984,18 +1982,15 @@ Foundry builders for the `layerzero-oft` conduit binding: options attribute, des
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `createTransmitter(salt, homeOft, leaves)`<br>_ILzOftCreate · external_ | The factory's creation entry point, declared so calldata and selector can be built and checked against the pinned ABI. | LzOft.createTransmitterCalldata; also tests | Yes, owner Safe calls it on the factory |
 | `optionsAttribute(rawOptions)`<br>_LzOft · internal pure_ | Builds the only attribute a `layerzero-oft` conduit accepts, carrying raw options that replace the default compose option. | tests only | Yes, from a Foundry script |
-| `leafHash(leaf)`<br>_LzOft · internal pure_ | Hash of one destination leaf, as `LzOftConduitAddress.leafHash` computes it. | LzOft.root; also tests | Yes, from a Foundry script |
-| `requireLeaves(leaves)`<br>_LzOft · internal pure_ | Offline form of the factory's leaf checks: at least one leaf, strictly ascending chain key, nonzero eid and OFT; the second overload also rejects a leaf naming the home chain key or eid. | LzOft.root, LzOft.createTransmitterCalldata | Yes, from a Foundry script |
-| `requireLeaves(leaves, homeChainKey, homeEid)`<br>_LzOft · internal pure_ | Offline form of the factory's leaf checks: at least one leaf, strictly ascending chain key, nonzero eid and OFT; the second overload also rejects a leaf naming the home chain key or eid. | LzOft.root, LzOft.createTransmitterCalldata | Yes, from a Foundry script |
-| `root(leaves)`<br>_LzOft · internal pure_ | Merkle root of the destination leaves (ascending chain key), the `destRoot` bound into the conduit address; second overload adds the home-chain checks. | tests only | Yes, from a Foundry script |
-| `root(leaves, homeChainKey, homeEid)`<br>_LzOft · internal pure_ | Merkle root of the destination leaves (ascending chain key), the `destRoot` bound into the conduit address; second overload adds the home-chain checks. | tests only | Yes, from a Foundry script |
-| `createTransmitterCalldata(salt, homeOft, leaves)`<br>_LzOft · internal pure_ | Calldata for `createTransmitter`, which the owner Safe sends as a CALL. | tests only | Yes, from a Foundry script |
-| `conduitSalt(owner, salt, homeChainKey, homeEid, homeOft, destRoot)`<br>_LzOft · internal pure_ | The conduit CREATE2 salt, matching `LzOftConduitFactory.conduitSalt`. | LzOft.predictConduit; also tests | Yes, from a Foundry script |
+| `leafHash(destination)`<br>_LzOft · internal pure_ | Hash of one destination record, as `LzOftConduitAddress.leafHash` computes it. | tests only | Yes, from a Foundry script |
+| `requireDestinations(destinations)`<br>_LzOft · internal pure_ | The factory's destination checks, offline: at least one destination, strictly ascending chain key, nonzero eid and OFT; the first overload also rejects a zero chain key, and the second a destination naming the home chain key or eid. | LzOft.createTransmitterCalldata | Yes, from a Foundry script |
+| `requireDestinations(destinations, homeChainKey, homeEid)`<br>_LzOft · internal pure_ | The factory's destination checks, offline: at least one destination, strictly ascending chain key, nonzero eid and OFT; the first overload also rejects a zero chain key, and the second a destination naming the home chain key or eid. | LzOft.createTransmitterCalldata | Yes, from a Foundry script |
+| `root(destinations)`<br>_LzOft · internal pure_ | Merkle root of the destination records (ascending chain key), the `destRoot` bound into the conduit address, with the checks of the matching `requireDestinations` overload. | tests only | Yes, from a Foundry script |
+| `root(destinations, homeChainKey, homeEid)`<br>_LzOft · internal pure_ | Merkle root of the destination records (ascending chain key), the `destRoot` bound into the conduit address, with the checks of the matching `requireDestinations` overload. | tests only | Yes, from a Foundry script |
+| `createTransmitterCalldata(salt, homeOft, destinations)`<br>_LzOft · internal pure_ | Checks the destinations, then builds the `createTransmitter` calldata the owner Safe sends as a CALL. | tests only | Yes, from a Foundry script |
+| `conduitSalt(owner, salt, homeChainKey, homeEid, homeOft, destRoot)`<br>_LzOft · internal pure_ | The conduit CREATE2 salt, matching `LzOftConduitFactory.conduitSalt`. | tests only | Yes, from a Foundry script |
 | `predictConduit(factory, owner, salt, homeChainKey, homeEid, homeOft, destRoot, proxyInitCodeHash)`<br>_LzOft · internal pure_ | The conduit address the factory at a given address will create, given the proxy initcode hash. | tests only | Yes, from a Foundry script |
-
-Private helpers: `_check`.
 
 
 #### `contracts/MerklePackage.sol`
@@ -2004,7 +1999,7 @@ Library that builds the Merkle package (root, each leaf's hash and proof) a sign
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `requireMerklePlan(leaves, receiverNonces)`<br>_internal pure_ | Reverts on a plan the receiver would refuse or that wastes a root (duplicate leaf, conflicting or stale nonces, missing or unused receiver nonces). | tests only | Yes, from a Foundry script |
+| `requireMerklePlan(leaves, receiverNonces)`<br>_internal pure_ | Reverts on a plan the receiver would refuse or that wastes a root (duplicate leaf, conflicting or stale nonces, missing or unused receiver nonces). | none found | Yes, from a Foundry script |
 | `build(leaves, receiverNonces)`<br>_internal pure_ | Checks the plan and returns the root plus each leaf's hash and proof in order. | tests only | Yes, from a Foundry script |
 | `publishLeavesCalldata(pkg)`<br>_internal pure_ | Calldata for the guard's `publishLeaves` carrying the encoded leaves in package order. | tests only | Yes, from a Foundry script |
 | `registerRootCalldata(pkg)`<br>_internal pure_ | Calldata for the transmitter's `registerRoot` for the owner Safe's signed transaction. | tests only | Yes, from a Foundry script |
@@ -2042,8 +2037,8 @@ Library that computes Safe's EIP-712 domain separator, struct hash and transacti
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `domainSeparator(chainId, safe)`<br>_internal pure_ | Safe's EIP-712 domain separator from chain id and Safe address. | SafeTxHash.hash; also tests | Yes, from a Foundry script |
-| `structHash(t)`<br>_internal pure_ | Safe's EIP-712 struct hash of a Safe transaction. | SafeTxHash.hash | Yes, from a Foundry script |
+| `domainSeparator(chainId, safe)`<br>_internal pure_ | Safe's EIP-712 domain separator from chain id and Safe address. | tests only | Yes, from a Foundry script |
+| `structHash(t)`<br>_internal pure_ | Safe's EIP-712 struct hash of a Safe transaction. | tests only | Yes, from a Foundry script |
 | `hash(chainId, safe, t)`<br>_internal pure_ | The Safe transaction hash for a chain, Safe and transaction. | tests only | Yes, from a Foundry script |
 
 
@@ -2056,24 +2051,26 @@ Foundry builders for the protocol's signed dispatch: leaf encoding, Merkle root 
 | `encodeLeaf(leaf)`<br>_internal pure_ | Encodes an execution leaf's fields for guard publication. | MerklePackages.publishLeavesCalldata; also tests | Yes, from a Foundry script |
 | `root(leaves)`<br>_internal pure_ | Merkle root over encoded leaves (sorted sibling hashing, odd-node promotion, as the guard does). | tests only | Yes, from a Foundry script |
 | `proof(leaves, index)`<br>_internal pure_ | Sibling hashes that prove one leaf; empty for a single-leaf tree. | tests only | Yes, from a Foundry script |
-| `tree(leaves, index)`<br>_internal pure_ | Builds root and proof together over encoded leaves. | SignedDispatch.root, SignedDispatch.proof | Yes, from a Foundry script (via `root` and `proof`) |
-| `treeOfHashes(level, index)`<br>_internal pure_ | Same as `tree` over leaf hashes already computed; overwrites its input. | LzOft.root, MerklePackages.build, SignedDispatch.tree | Yes, from a Foundry script |
+| `tree(leaves, index)`<br>_internal pure_ | Builds root and proof together over encoded leaves. | none found | Yes, from a Foundry script |
+| `treeOfHashes(hashes, index)`<br>_internal pure_ | Same as `tree` over leaf hashes already computed, leaving them unchanged. | SignedDispatch.tree | Yes, from a Foundry script |
 | `sendMessageCalldataSigned(destination, calls, attributes)`<br>_internal pure_ | Calldata for the transmitter's `sendMessage(destination, calls, attributes)`, refusing empty calls. | tests only | Yes, from a Foundry script |
 | `bootstrapCalldataSigned(destinationChainIdentifier, body, attributes)`<br>_internal pure_ | Calldata for a signed transmitter's `bootstrap` naming the destination chain and carrying a bootstrap body. | tests only | Yes, from a Foundry script |
 | `registerRootCalldata(treeRoot)`<br>_internal pure_ | Calldata for `registerRoot` with a Merkle root. | MerklePackages.registerRootCalldata; also tests | Yes, from a Foundry script |
 | `publishLeavesCalldata(leaves)`<br>_internal pure_ | Calldata for the guard's `publishLeaves` with the leaves. | MerklePackages.publishLeavesCalldata; also tests | Yes, from a Foundry script |
 | `transaction(transmitter, nonce, data, value)`<br>_internal pure_ | Builds the source-chain owner Safe transaction: its own CALL at a nonce to the transmitter. | tests only | Yes, from a Foundry script |
 | `standaloneWire(evidence)`<br>_internal pure_ | Wire body for a standalone (non-Merkle) signed submission. | tests only | Yes, from a Foundry script |
-| `merkleWire(evidence, leaf, proof)`<br>_internal pure_ | Wire body for a Merkle-leaf signed submission with its proof. | tests only | Yes, from a Foundry script |
+| `merkleWire(evidence, leaf, siblings)`<br>_internal pure_ | Wire body for a Merkle-leaf signed submission with its proof. | tests only | Yes, from a Foundry script |
 | `bootstrapBodySigned(guard, updateHead, graph, setupCalls)`<br>_internal pure_ | ABI-encoded signed bootstrap for the guard, update head, authority graph and setup calls. | tests only | Yes, from a Foundry script |
-| `relayLeafCalldata(evidence, leaf, proof)`<br>_internal pure_ | Calldata for the transmitter's `relayLeaf` with evidence, leaf and proof. | tests only | Yes, from a Foundry script |
+| `relayLeafCalldata(evidence, leaf, siblings)`<br>_internal pure_ | Calldata for the transmitter's `relayLeaf` with evidence, leaf and proof. | tests only | Yes, from a Foundry script |
 | `submitMessageCalldata(evidence)`<br>_internal pure_ | Calldata for the receiver's `submitMessage`. | tests only | Yes, from a Foundry script |
-| `submitLeafCalldata(evidence, leaf, proof)`<br>_internal pure_ | Calldata for the receiver's `submitLeaf`, with the leaf and its proof. | tests only | Yes, from a Foundry script |
+| `submitLeafCalldata(evidence, leaf, siblings)`<br>_internal pure_ | Calldata for the receiver's `submitLeaf`, with the leaf and its proof. | tests only | Yes, from a Foundry script |
+
+Private helpers: `_hashLeaves`.
 
 
 #### `contracts/Types.sol`
 
-Struct definitions for plans: `HomeCall`, `Batch` and `Plan`.
+Struct definitions for plans, `Batch` and `Plan`. The other files also import the protocol's `SafeTx` through it.
 
 _Declares no functions._
 
@@ -2091,8 +2088,8 @@ TypeScript planner for authority updates: builds the source Safe's activation, o
 |---|---|---|---|
 | `decodeAuthoritySubmission(bytes)`<br>_exported_ | Strictly decodes a published authority submission (evidence, new graph, child updates), requiring it to re-encode to the same bytes. | authority (type alias or module-level code), authority.AuthoritySource.loadSubmission | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `buildAuthorityProposal({…})`<br>_exported_ | Builds the Safe transaction for an authority `activate`, `select` (the guard's `selectAuthority`) or `ownership` change after validating the graphs against the guard's selection. | authority.planAuthorityProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authorityExecution({…})`<br>_exported_ | Builds the multicall that stages the update on the guard and then executes the Safe transaction with the live signatures. | authority.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `prepareAuthorityExecution({…})`<br>_exported_ | Builds that execution, reusing portable signatures when the live Safe accepts them and asking a callback for new ones only after a live-signature revert. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `authorityExecution(proposal, multicall, liveSignatures, portableSignatures, nestedApprovals)`<br>_exported_ | Builds the multicall that stages the update on the guard and then executes the Safe transaction with the live signatures. | authority.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `prepareAuthorityExecution({…})`<br>_exported_ | Builds and simulates that execution, reusing portable signatures when the live Safe accepts them and asking a callback for new ones only after a live-signature revert. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `planAuthorityProposal(source, input)`<br>_exported_ | Reads the source selection and witness graph over RPC, plans child updates and calls `buildAuthorityProposal`. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `planChildUpdates(source, currentGraph, newGraph)`<br>_exported_ | Proves retained and nested positions from published child updates and returns the `ChildUpdate` entries a new graph needs. | authority.planAuthorityProposal | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `submitAuthorityCalldata(update)`<br>_exported_ | Calldata for the receiver's `submitAuthority` from a published authority update. | none found (user-facing entry) | Yes (SDK API: `import` from `@crossecute/sdk`) |
@@ -2103,13 +2100,13 @@ TypeScript planner for authority updates: builds the source Safe's activation, o
 | `planAuthorityCatchUp({…})`<br>_exported_ | Checks the transmitter/receiver route and builds the relay that brings a receiver's authority up to the source's selected head. | authority (type alias or module-level code), cli.authorityRelay; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `authorityRelayDelivered(rpc, receiver, expected, blockNumber)`<br>_exported_ | Whether a receiver's selection equals the expected one. | none found (user-facing entry) | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `buildAuthorityRelayBatch(plans, multicall, rpc)`<br>_exported_ | Builds one multicall Safe transaction relaying one successor per receiver. | authorityAttest.scaffoldAuthorityRelayBatch; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `AuthoritySource.constructor({…})`<br>_exported_ | Binds RPC reads to one source block, guard and log-history range. | none found (user-facing entry) | Yes (SDK API, through the class) |
-| `AuthoritySource.selection(sourceSafe)`<br>_exported_ | The guard's authority selection for a source Safe. | authority.planAuthorityCatchUp, authority.staleAuthorityChildren; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.submission(sourceSafe, updateHead, atOrBefore)`<br>_exported_ | The published authority submission for a Safe and update head, found in guard logs. | authority.AuthoritySource.loadSubmission, authority.planChildUpdates; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.constructor(rpc, chainId, guard, blockNumber, fromBlock, logRange)`<br>_exported_ | Binds RPC reads to one source block, guard and log-history range. | cli.authorityRelay; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.selection(sourceSafe)`<br>_exported_ | The guard's authority selection for a source Safe. | authority.planAuthorityCatchUp, authority.planAuthorityProposal, authority.staleAuthorityChildren | Yes (SDK API, through the class) |
+| `AuthoritySource.submission(sourceSafe, updateHead, atOrBefore)`<br>_exported_ | The published authority submission for a Safe and update head, found in guard logs. | authority.planChildUpdates; also tests | Yes (SDK API, through the class) |
 | `AuthoritySource.witness(sourceSafe, selected)`<br>_exported_ | The full graph behind a Safe's selected authority hash, rebuilt from published history. | authority.planAuthorityProposal; also tests | Yes (SDK API, through the class) |
 | `AuthoritySource.successors(sourceSafe, fromHead, toHead)`<br>_exported_ | The published updates from a receiver's head to a target head. | authority.planAuthorityCatchUp; also tests | Yes (SDK API, through the class) |
 
-Private helpers: `checkedGraph`, `predecessor`, `submissionHash`, `AuthoritySource.publishedHash`, `AuthoritySource.loadSubmission`.
+Private helpers: `checkedGraph`, `predecessor`, `submissionHash`, `AuthoritySource.findLog`, `AuthoritySource.publishedHash`, `AuthoritySource.loadSubmission`.
 
 
 #### `ts/src/authorityAttest.ts`
@@ -2118,8 +2115,8 @@ Scaffolds Forge Attest Solidity and config for authority-relay Safe proposals, s
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `scaffoldAuthorityRelay({…})`<br>_exported_ | Returns the Forge Attest scaffold (a `RelayAuthority` Forge script that calls `_writeAuthorityRelay`, plus its config) for one authority relay. | cli.authorityRelay; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldAuthorityRelayBatch({…})`<br>_exported_ | Same scaffold for several relays sent in one multicall, using `_writeAuthorityRelayBatch`. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldAuthorityRelay(plan, config)`<br>_exported_ | Returns the Forge Attest scaffold (a `RelayAuthority` Forge script that calls `_writeAuthorityRelay`, plus its config) for one authority relay. | cli.authorityRelay; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldAuthorityRelayBatch(plans, multicall, rpc, config)`<br>_exported_ | Same scaffold for several relays sent in one multicall, using `_writeAuthorityRelayBatch`. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `rpcName`, `hex`, `relayFields`, `scaffold`.
 
@@ -2130,7 +2127,7 @@ Builds, verifies, serializes and parses the delivery bundle (a signed Safe trans
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `buildDeliveryBundle({…})`<br>_exported_ | Builds and verifies a bundle, returning addresses and hex in the form `parseDeliveryBundle` reads. | safeQueue.SafeQueue.exportBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `buildDeliveryBundle(input)`<br>_exported_ | Builds and verifies a bundle, returning addresses and hex in the form `parseDeliveryBundle` reads. | safeQueue.SafeQueue.exportBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireDeliveryBundle(bundle)`<br>_exported_ | Checks what needs no signer or RPC: the Safe transaction hash, that calldata is one `sendMessage` or the `registerRoot` of the package root, the tree, and nested approvals. | bundle.buildDeliveryBundle, bundle.parseDeliveryBundle, bundle.serializeDeliveryBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `relayLeafFromBundle(bundle, index)`<br>_exported_ | `relayLeaf` calldata for a transmitter on the source chain. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `submitLeafFromBundle(bundle, index)`<br>_exported_ | `submitLeaf` calldata for the destination receiver, with no provider involved. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
@@ -2150,9 +2147,9 @@ The `crossecute` command-line entry point: checks unsigned-mode plans, proposes,
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `signedQueue(command, draftPath, owners)`<br>_local_ | Proposes, confirms or exports a signed bundle through Safe Queue; proposing and confirming take `--attest` with `--producer`, or `--no-attest`, and sign with a Ledger via `cast`. | cli.main | Yes, `crossecute signed-propose\|signed-confirm\|signed-export` |
-| `check(planPath, safeTxPath, expectedSafeTxHash)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli (type alias or module-level code), cli.main; also tests | Yes, `crossecute check` |
+| `check(planPath, safeTxPath, expectedSafeTxHash)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli.main | Yes, `crossecute check` |
 | `authorityRelay(configPath, directory)`<br>_local_ | Reads a relay config and scaffolds the Forge Attest proposal for a receiver's next authority update. | cli.main | Yes, `crossecute authority-relay` |
-| `main({…})`<br>_local_ | Dispatches `check`, `authority-relay` and `signed-propose\|confirm\|export` from the command line. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
+| `main([command, path, ...args])`<br>_local_ | Dispatches `check`, `authority-relay` and `signed-propose\|confirm\|export` from the command line. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
 
 Private helpers: `signWithLedger`.
 
@@ -2165,7 +2162,7 @@ TypeScript twins of the protocol's ERC-7930 and payload encoders (`Erc7930`, `Ch
 |---|---|---|---|
 | `encodeEvmChain(chainId)`<br>_exported_ | `Erc7930.encodeEvmChain`: an eip155 chain identifier with no address. | encoding.chainKey, plan.homeCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeEvm(chainId, account)`<br>_exported_ | `Erc7930.encodeEvm`: an account on an eip155 chain. | authority.planAuthorityCatchUp, plan.homeCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `chainKey(chainId)`<br>_exported_ | `ChainKey.forEvm`: the protocol's key for an EVM chain id. | lzOft (type alias or module-level code), lzOft.requireLzOftLeaves, lzOft.lzOftLeafHash, lzOft.lzOftLeaves; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `chainKey(chainId)`<br>_exported_ | `ChainKey.forEvm`: the protocol's key for an EVM chain id. | lzOft.lzOftDestinations; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeCalls(calls)`<br>_exported_ | `Payload.encodeCalls`: the wire bytes an EVM receiver decodes. | plan.homeCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeBootstrap(destinationChainIdentifier, body)`<br>_exported_ | `Payload.encodeBootstrap`: destination chain identifier plus body. | plan.homeCalldata, signed.bootstrapCalldataSigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
@@ -2207,10 +2204,10 @@ Strict readers for exported JSON (decimal-string integers, complete hex bytes, e
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, forgeAttest.requireAttestedBundle, merkle (type alias or module-level code), merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, merkle.merklePackageToJsonObject, plan.parsePlan, safeQueue.matchingTransaction, safeTx.parseSafeTxFields, safeTx.parseSafeTxTypedData | No (not re-exported from the package entry) |
+| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, forgeAttest.requireAttestedBundle, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.matchingTransaction, safeTx.parseSafeTxFields, safeTx.parseSafeTxTypedData | No (not re-exported from the package entry) |
 | `bytesHex(v, at)`<br>_exported_ | Reads complete hex bytes as lowercase hex or throws. | bundle.signedTxFromJSON, cli.authorityRelay, cli.signWithLedger, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.propose, safeQueue.checkedSignature, safeTx.parseSafeTxFields | No (not re-exported from the package entry) |
-| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | bundle.deliveryBundleFromJsonObject, cli.check, forgeAttest.requireAttestedBundle, merkle.merklePackageFromJsonObject, safeQueue.matchingTransaction, safeTx.requireSafeTx; also tests | No (not re-exported from the package entry) |
-| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, cli.signedQueue, forgeAttest.requireAttestedBundle, plan.parsePlan, safeQueue (type alias or module-level code), safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.exportBundle, safeQueue.SafeQueue.propose, safeQueue.confirmations, safeQueue.matchingTransaction; also tests | No (not re-exported from the package entry) |
+| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | bundle.deliveryBundleFromJsonObject, cli.check, forgeAttest.requireAttestedBundle, merkle.merklePackageFromJsonObject, safeQueue.matchingTransaction, safeTx.requireSafeTx | No (not re-exported from the package entry) |
+| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, cli.signedQueue, forgeAttest.requireAttestedBundle, plan.parsePlan, safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.exportBundle, safeQueue.SafeQueue.propose, safeQueue.confirmations, safeQueue.matchingTransaction | No (not re-exported from the package entry) |
 | `object(v, keys, at)`<br>_exported_ | Requires an object with exactly the given keys. | bundle.deliveryBundleFromJsonObject, bundle.signedTxFromJSON, cli.authorityRelay, merkle.merklePackageFromJsonObject | No (not re-exported from the package entry) |
 | `array(v, at)`<br>_exported_ | Requires an array. | bundle.deliveryBundleFromJsonObject, cli.authorityRelay, forgeAttest.requireAttestedBundle, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.confirmations | No (not re-exported from the package entry) |
 
@@ -2222,12 +2219,12 @@ TypeScript builders for the `layerzero-oft` binding: options attribute, destinat
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `lzOptionsAttribute(rawOptions)`<br>_exported_ | The only attribute a `layerzero-oft` conduit accepts, `abi.encodePacked(selector, rawOptions)`. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `lzOftLeafHash(leaf)`<br>_exported_ | `LzOftConduitAddress.leafHash`: a destination leaf's hash. | lzOft.lzOftRoot; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requireLzOftLeaves(leaves, home)`<br>_exported_ | The factory's leaf checks without the peer reads: at least one leaf, strictly ascending chain key, nonzero eid and OFT, and with `home` none naming the home. | lzOft.createLzOftTransmitterCalldata, lzOft.lzOftLeaves, lzOft.lzOftRoot; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `lzOftLeaves(destinations, home)`<br>_exported_ | Leaves for destinations in the ascending chain-key order the factory requires, rejecting two destinations on one chain. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `lzOftRoot(leaves, home)`<br>_exported_ | `LzOftConduitAddress.destRoot`: the `destRoot` bound into the conduit's address, over leaves already in order. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `createLzOftTransmitterCalldata(salt, homeOft, leaves)`<br>_exported_ | `LzOftConduitFactory.createTransmitter` calldata, which the owner Safe sends as a CALL. | lzOft.lzOftCreateTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `lzOftCreateTx(chainId, ownerSafe, factory, nonce, salt, homeOft, leaves)`<br>_exported_ | The owner Safe's CALL transaction to the factory that creates the conduit. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `lzOftLeafHash(destination)`<br>_exported_ | `LzOftConduitAddress.leafHash`: a destination record's leaf hash. | lzOft.lzOftRoot; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireLzOftDestinations(destinations, home)`<br>_exported_ | The factory's destination checks without the peer reads: at least one destination, strictly ascending chain key, nonzero eid and OFT; with `home`, none naming its chain key or eid, and without it, no zero chain key. | lzOft.createLzOftTransmitterCalldata, lzOft.lzOftDestinations, lzOft.lzOftRoot; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `lzOftDestinations(inputs, home)`<br>_exported_ | Destination records for chain ids, in the ascending chain-key order the factory requires, rejecting two destinations on one chain. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `lzOftRoot(destinations, home)`<br>_exported_ | `LzOftConduitAddress.destRoot`: the `destRoot` bound into the conduit's address, over destinations already in order. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `createLzOftTransmitterCalldata(salt, homeOft, destinations)`<br>_exported_ | `LzOftConduitFactory.createTransmitter` calldata, which the owner Safe sends as a CALL. | lzOft.lzOftCreateTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `lzOftCreateTx(chainId, ownerSafe, factory, nonce, salt, homeOft, destinations)`<br>_exported_ | The owner Safe's CALL transaction to the factory that creates the conduit. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `lzOftConduitSalt(f)`<br>_exported_ | `LzOftConduitFactory.conduitSalt`. | lzOft.predictLzOftConduit; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `predictLzOftConduit(factory, f, proxyInitCodeHash)`<br>_exported_ | `LzOftConduitFactory.predictConduit` for a factory and proxy initcode hash. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
@@ -2267,7 +2264,7 @@ Client for Safe's Queue API that proposes a signed bundle, confirms it and expor
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `SafeQueue.constructor({…})`<br>_exported_ | Sets the API base URL and optional API key. | none found (user-facing entry) | Yes (SDK API, through the class) |
+| `SafeQueue.constructor({…})`<br>_exported_ | Sets the API base URL and optional API key. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
 | `SafeQueue.propose(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs the unsigned bundle, posts it as a new queued Safe transaction, checks the queue recorded the proposer's confirmation and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
 | `SafeQueue.confirm(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs and posts the signer's confirmation for the queued transaction (refused if already executed or already confirmed) and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
 | `SafeQueue.exportBundle(input, owners)`<br>_exported_ | Exports the selected owners' confirmations as a bundle for a destination quorum. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
@@ -2285,7 +2282,7 @@ Reads, writes and checks Safe transaction typed data and hashes, and the MultiSe
 | `serializeSafeTxFields(tx)`<br>_exported_ | The ten `SafeTx` fields as JSON strings. | bundle.signedTxToJSON, cli.signWithLedger, safeQueue (type alias or module-level code), safeQueue.SafeQueue.propose, safeTx.serializeSafeTxTypedData; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `parseSafeTxFields(m)`<br>_exported_ | Inverse of `serializeSafeTxFields`. | bundle.signedTxFromJSON, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.parseSafeTxTypedData | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `safeTxHashes({…})`<br>_exported_ | The domain hash, message hash and Safe transaction hash a signer's device shows. | authority.prepareAuthorityExecution, authority.submissionHash, authorityAttest.scaffold, bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, cli.check, forgeAttest.requireAttestedBundle, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.requireSafeTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `multiSendCalldata({…})`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authority.buildAuthorityProposal, safeTx.requirePlanCarriedBy | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `multiSendCalldata(calls)`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authority.buildAuthorityProposal, safeTx.requirePlanCarriedBy | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireSafeTx(plan, envelope, expectedSafeTxHash)`<br>_exported_ | Throws unless the typed data is the one Safe transaction that carries the plan and, when an expected hash is given, hashes to it. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `serializeSafeTxTypedData({…})`<br>_exported_ | Forge Attest and `cast wallet sign` EIP-712 input with lossless decimal integers. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
@@ -2299,11 +2296,11 @@ TypeScript twins of the signed-dispatch encoders: leaf and tree hashing, authori
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `encodeExecutionLeaf(leaf)`<br>_exported_ | Encodes an execution leaf's fields as the guard publishes them (not `abi.encode(struct)`). | merkle (type alias or module-level code), merkle.publishMerklePackageCalldata, merkle.planHashes, signed.executionLeafHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `dispatchLeafHash(encodedFields)`<br>_exported_ | Double keccak of encoded leaf fields. | lzOft.lzOftLeafHash, merkle (type alias or module-level code), merkle.planHashes, signed (type alias or module-level code), signed.executionId, signed.executionLeafHash | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `dispatchLeafHash(encodedFields)`<br>_exported_ | Double keccak of encoded leaf fields. | lzOft.lzOftLeafHash, merkle (type alias or module-level code), merkle.planHashes, signed.dispatchTree, signed.executionId, signed.executionLeafHash | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `executionLeafHash(leaf)`<br>_exported_ | Leaf hash of an execution leaf. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `executionId(leaf)`<br>_exported_ | Replay identity of a leaf, excluding delivery attributes (`DispatchLeaves.executionId`). | merkle (type alias or module-level code), merkle.planHashes; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `dispatchTree(leaves)`<br>_exported_ | Builds the ordered tree over encoded leaves (root and proofs); odd nodes are promoted and leaves never sorted. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `dispatchTreeFromHashes(hashes)`<br>_exported_ | Same tree over leaf hashes already computed. | lzOft.lzOftRoot, merkle (type alias or module-level code), merkle.assemble, signed (type alias or module-level code) | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `dispatchTreeFromHashes(hashes)`<br>_exported_ | Same tree over leaf hashes already computed. | lzOft.lzOftRoot, merkle (type alias or module-level code), merkle.assemble, signed.dispatchTree | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `verifyDispatchProof(hash, proof, root)`<br>_exported_ | Whether a proof links a leaf hash to a root. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeAuthorityGraph(graph)`<br>_exported_ | `abi.encode(AuthorityGraph)`, the authority field of a bootstrap. | signed.encodeBootstrapBodySigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `authorityRecordHash(record)`<br>_exported_ | `AuthorityUpdateEncoding.recordHash`. | authority (type alias or module-level code), authority.planChildUpdates, signed.authorityGraphHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
@@ -2322,14 +2319,14 @@ TypeScript twins of the signed-dispatch encoders: leaf and tree hashing, authori
 | `submitLeafCalldata(evidence, leaf, proof)`<br>_exported_ | `submitLeaf` calldata for the receiver. | bundle (type alias or module-level code), bundle.submitLeafFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireSignedDispatchRange(chainId, nonce, value)`<br>_exported_ | Requires chain id, Safe nonce and value to fit the signed transaction's fields and the chain id to be nonzero. | bundle (type alias or module-level code), bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, signed.signedDispatchTx | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `signedDispatchTx(chainId, safe, transmitter, nonce, data, value)`<br>_exported_ | A separately signed CALL at its own Safe nonce (never wrapped in MultiSend). | authority (type alias or module-level code), authority.buildAuthorityProposal, authority.buildAuthorityRelayBatch, authority.buildAuthorityRelayProposal, lzOft.lzOftCreateTx; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `safeBatchCalldata({…})`<br>_exported_ | Calldata for the batch executor's atomic submission of separately signed Safe transactions (one source chain, consecutive nonces per Safe). | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeBatchCalldata(executions)`<br>_exported_ | Calldata for the batch executor's atomic submission of separately signed Safe transactions (one source chain, consecutive nonces per Safe). | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `member`, `abiFunction`, `pair`.
 
 
 #### `ts/src/signedAbi.ts`
 
-Generated by `scripts/sync-protocol.py`: the trimmed ABIs of the pinned protocol release (`signedTransmitterAbi`, `signedReceiverAbi`, `crossecuteGuardAbi` and others) and `PROTOCOL_VERSION`; a protocol rename must be followed by regenerating it.
+Generated by `scripts/sync-protocol.py`: `PROTOCOL_VERSION`, ABIs re-exported whole from `@crossecute/protocol/abi` (`crossecuteGuardAbi`, `sourceAuthorityGuardAbi` and others) and trimmed ABIs of the pinned protocol release (`signedTransmitterAbi`, `signedReceiverAbi` and others); a protocol rename must be followed by regenerating it.
 
 
 
@@ -2339,9 +2336,10 @@ Generated by `scripts/sync-protocol.py`: the trimmed ABIs of the pinned protocol
 
 | File | What it is | How it is used |
 |---|---|---|
-| `scripts/sync-protocol.py` | Regenerates what the SDK derives from the pinned `@crossecute/protocol` release: the trimmed ABIs in `ts/src/signedAbi.ts`, the protocol version and revision, and the LayerZero OFT pins. Its `MEMBERS` table names the protocol functions and events each trimmed ABI keeps, so a protocol rename must be mirrored there. Flags: `--check`, `--revision`. | Maintainers on a protocol release. `--check` and `--revision` are meant for CI. |
-| `scripts/check-lzoft-vectors.py` | Checks `vectors/lzoft.json` against the protocol's own LayerZero OFT code by writing, running and removing a Forge script in a protocol checkout. | Maintainers and CI, with a protocol checkout path as its one argument. |
-| `scripts/check-forge-attest.sh` | Runs Forge Attest's own `safe-eip712` reader and hash derivation over the typed data the Solidity tests write and compares the Safe transaction hash with the SDK's. | Developers, after `forge test` (`pnpm test:attest`). |
+| `scripts/sync-protocol.py` | Regenerates what the SDK derives from the pinned `@crossecute/protocol` release: `ts/src/signedAbi.ts` (protocol version, revision and ABIs), the authority vectors and the LayerZero OFT pins. Its `MEMBERS` table names the protocol functions and events each trimmed ABI keeps, so a protocol rename must be mirrored there. Flags: `--check`, `--revision`. | Maintainers on a protocol release. CI reads `--revision` and runs `--check`. |
+| `scripts/check-lzoft-vectors.py` | Checks `vectors/lzoft.json` and `vectors/lzoft-protocol.json` against the protocol's own LayerZero OFT code by writing, running and removing a Forge script in a protocol checkout. | Maintainers and CI, with a protocol checkout path as its one argument. |
+| `scripts/check-forge-attest.sh` | Runs Forge Attest's own `safe-eip712` reader and hash derivation over the typed data the Solidity tests write and compares the Safe transaction hash with the SDK's. | CI, and developers after `forge test` (`pnpm test:attest`). |
+| `scripts/check-consumer.sh` | Packs the SDK, installs the tarball and its pinned protocol in a fresh project, and checks the protocol version, ABI exports and a Forge test that imports `SignedDispatch`. | CI and the publish workflow; takes an optional protocol package spec. |
 
 
 # Part 4: The same concept across the three surfaces
@@ -2373,6 +2371,6 @@ A dash means that surface has no function for the concept. Only concepts that ha
 | LayerZero OFT root | `LzOftConduitAddress.destRoot` | `LzOft.root` | `lzOftRoot` |
 | LayerZero OFT conduit salt and address | `LzOftConduitAddress.conduitSalt`, `predictConduit` | `LzOft.conduitSalt`, `predictConduit` | `lzOftConduitSalt`, `predictLzOftConduit` |
 | LayerZero OFT options attribute | `LzMessage` (options attribute) | `LzOft.optionsAttribute` | `lzOptionsAttribute` |
-| LayerZero OFT leaf check | `LzOftConduitAddress.requireDestinations` | `LzOft.requireLeaves` | `requireLzOftLeaves` |
+| LayerZero OFT destination check | `LzOftConduitAddress.requireDestinations` | `LzOft.requireDestinations` | `requireLzOftDestinations` |
 | `createTransmitter` calldata | `LzOftConduitFactory.createTransmitter` | `LzOft.createTransmitterCalldata` | `createLzOftTransmitterCalldata`, `lzOftCreateTx` |
 | Provider chain id setter | `setProviderId` on `CcipTransceiverBase`, `HyperlaneTransceiverBase`, `LzTransceiverBase`, `OpStackTransceiver` and `WormholeTransceiver`, each wrapping `ProviderChainId._setProviderId` | - | - |
