@@ -122,7 +122,7 @@ it has one address on every parity chain.
 
 The Safe's signed home chain runs `CrossecuteGuard` and the canonical Safe 1.5.0 contracts.
 [`safe-guard.toml`](safe-guard.toml) records the release address, all five canonical Safe 1.5.0
-addresses and runtime hashes. Each Safe has zero policy configuration delay and no expiry
+addresses and runtime hashes, and the shared `AllowPolicy` that Safes map their allowed calls to. Each Safe has zero policy configuration delay and no expiry
 by default. A Safe can choose its own timing at the shared address. See
 [policy configuration timing](../../safe-guard/README.md#policy-configuration-timing)
 for the Safe's setup and update calls.
@@ -131,6 +131,7 @@ From `contracts/safe-guard`, using the pinned Solidity 0.8.30, via-IR and Cancun
 
 ```sh
 forge script script/DeploySafeGuard.s.sol --sig 'predict()'
+forge script script/DeploySafeGuard.s.sol --sig 'predictAllowPolicy()'
 forge script script/DeploySafeGuard.s.sol --rpc-url "$RPC"
 forge script script/DeploySafeGuard.s.sol --rpc-url "$RPC" --account "$DEPLOYER" --broadcast
 forge script script/DeploySafeGuard.s.sol --sig 'verify()' --rpc-url "$RPC"
@@ -139,9 +140,11 @@ forge script script/DeploySafeGuard.s.sol --sig 'verify()' --rpc-url "$RPC"
 For a new guard release, record the new prediction in `safe-guard.toml` before pinning it in
 receivers. For an existing release, the prediction must match the recorded address. The script
 checks Arachnid's factory and all five Safe runtime hashes before broadcasting, then deploys
-at salt zero. Forge also deploys any missing linked libraries deterministically. A rerun checks
+the guard and the policy-engine's `AllowPolicy` at salt zero. `AllowPolicy` holds no state, so
+one copy serves every Safe. Forge also deploys any missing linked libraries deterministically. A rerun checks
 the existing guard.
-`verify()` checks the address and all five guard pins against the release file.
+`verify()` checks the address and all five guard pins against the release file, and that the
+recorded `AllowPolicy` has this build's runtime code.
 To read the pins directly, set `GUARD` to the release address and run:
 
 ```sh

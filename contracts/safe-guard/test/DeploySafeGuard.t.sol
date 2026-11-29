@@ -4,6 +4,7 @@ pragma solidity =0.8.30;
 import {Test} from "forge-std/Test.sol";
 import {DeployCheck} from "evm-script/deploy/ProxyDeploy.sol";
 import {DeploySafeGuard} from "../script/DeploySafeGuard.s.sol";
+import {AllowPolicy} from "policy-engine/policies/AllowPolicy.sol";
 import {CrossecuteGuard} from "../src/CrossecuteGuard.sol";
 import {SourceAuthorityGuard} from "../src/authority/SourceAuthorityGuard.sol";
 
@@ -45,12 +46,25 @@ contract DeploySafeGuardTest is Test {
         assertEq(expiry, type(uint256).max);
         assertEq(abi.encode(guard.safePins()), abi.encode(expected));
         assertLe(predicted.code.length, 24_576);
+        address allowPolicy = deployer.predictAllowPolicy();
+        // forge-lint: disable-next-line(unsafe-cheatcode) the release record is the expected value
+        assertEq(allowPolicy, vm.parseTomlAddress(vm.readFile(_record()), ".allow_policy.address"));
+        assertEq(allowPolicy.code, type(AllowPolicy).runtimeCode);
+
+        vm.etch(allowPolicy, hex"00");
+        vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "the release AllowPolicy has code"));
+        deployer.verify();
+        vm.etch(allowPolicy, type(AllowPolicy).runtimeCode);
 
         expected.fallbackHandler = address(1);
         address wrongGuard = address(new CrossecuteGuard(expected));
         vm.etch(predicted, wrongGuard.code);
         vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "the guard's Safe pins"));
         deployer.verify();
+    }
+
+    function _record() private view returns (string memory) {
+        return string.concat(vm.projectRoot(), "/../evm/deploy/safe-guard.toml");
     }
 
     function test_missingCanonicalSafeRuntimeStopsDeployment() public {

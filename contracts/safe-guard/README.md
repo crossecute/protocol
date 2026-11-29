@@ -12,7 +12,8 @@ the release address, deploying the guard and verifying its immutable Safe pins.
 
 From this project, point `RPC` at the Safe's home chain and set `SAFE` to its address.
 Supply `POLICIES` as a Foundry CLI tuple array of `(target, selector, operation, policy, data)`
-entries. Set the delay and expiry in seconds. This example uses zero delay and no expiry.
+entries. To allow a call outright, use the shared `AllowPolicy` at `allow_policy.address` in
+[`safe-guard.toml`](../evm/deploy/safe-guard.toml), which the guard deployment puts on every chain. Set the delay and expiry in seconds. This example uses zero delay and no expiry.
 
 ```sh
 forge script script/DeploySafeGuard.s.sol --rpc-url "$RPC" \

@@ -4,6 +4,11 @@
 
 address = "0xD8778814ba151BCc94Ebe20a28A4979442cD3b56"
 
+# The policy-engine's AllowPolicy through Arachnid's factory, deployed with the guard. It holds no
+# state, so one copy serves every Safe's installation configurations.
+[allow_policy]
+address = "0xd79FaCdac160070dcbc127C81fF0e286c6531513"
+
 [multi_send_call_only]
 address = "0xA83c336B20401Af773B6219BA5027174338D1836"
 code_hash = "0xcdbdcec38d2f1c7d961b0029ff8416b7e86e9974d6f0e9c9580c7d17fcfb6663"
