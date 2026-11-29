@@ -16,7 +16,8 @@ import {Plan, GovernancePlan} from "script/deploy/GovernancePlan.sol";
 ///         5. `5-connect.json`, by the governor's owner, once every file 4 has executed.
 ///
 /// @dev Reads `deploy/` and nothing on chain, so a commit always yields the same files, which
-///      `forge-attest` can pin. `createdAt` is zero for the same reason.
+///      `forge-attest` checks against the pins in `deploy/governance.attest.toml`. `createdAt` is
+///      zero for the same reason.
 contract GovernancePayloads is PayloadWriter {
     function run() external {
         Plan memory p = GovernancePlan.load(ChainConfig.defaultDir(), _governanceFile());

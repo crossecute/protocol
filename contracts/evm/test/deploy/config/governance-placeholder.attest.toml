@@ -1,0 +1,86 @@
+# NOT PRODUCTION. deploy/governance.attest.toml, whose comments explain each value, run on the
+# placeholder inputs in governance-placeholder.toml with every hash pinned. The Safe is anvil's
+# public test account 1, which is not a Safe, and the nonces and Safe version are arbitrary.
+# Nothing here may be signed or submitted.
+#
+# The governance-attest workflow runs it, and GovernanceAttestTest checks its output sha256 pins
+# and file set in `forge test`, so a change that moves the payloads fails until these pins move
+# in the same change (deploy/README.md, "Attesting the governance payloads").
+#
+# producer_repo and producer_commit name the commit under test, which the workflow and a local
+# run substitute; the values below are not a commit.
+
+producer_repo   = "https://github.com/crossecute/protocol"
+producer_commit = "0000000000000000000000000000000000000000"
+producer_setup  = "git submodule update --init --depth 1 contracts/evm/lib/forge-std contracts/evm/lib/openzeppelin-contracts contracts/evm/lib/openzeppelin-contracts-upgradeable && cp -R contracts/evm/. . && mkdir ../safe-guard && cp -R contracts/safe-guard/src ../safe-guard/src"
+
+[[run]]
+script = "test/deploy/PlaceholderGovernancePayloads.s.sol:PlaceholderGovernancePayloads"
+
+[run.defaults]
+input_format = "tx-builder"
+safe_version = "1.5.0"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/1-prepare-home.json"
+safe_address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+safe_nonce   = "0"
+expected_output_sha256    = "4d22d3509ee32b538f41948459976364effb556d3f2993fd82df43d99429aba0"
+expected_canonical_sha256 = "3ad38091406ce8d0c5f029642547dd7bab1af249c408a2a0c3fb84123a71d9db"
+expected_safe_tx_hash     = "0xf87b5f9c6b33a7b1f724c47dc31adb23a72e9bb21ff7f36327a0dbfe4f5bbcc0"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/2-execute-registry-ethereum.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = "f6fbaf83468a05d41ca3cf04c61cadcd06df4058c76f48192e1f5dad1546df10"
+expected_canonical_sha256 = "79421e2fda4ae4c8deb9e817481358a2202b75bf8f2a6391188e39f1fbad908f"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/3-bootstrap.json"
+safe_address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+safe_nonce   = "1"
+expected_output_sha256    = "f039112f5873da3c8760d270d5111590eab53f010b992eca8b61366ef25fc63a"
+expected_canonical_sha256 = "9f178e5a2e8e1a8f6e79a448a8ec9ba49a16ec53cc38c0cf64eca9aa9dc5d345"
+expected_safe_tx_hash     = "0x72176ee48a12e3d23e440bf8d02a3c759928d3c5003961c3cac57b2c87007439"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/4-execute-registry-arbitrum.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = "98462f40c08f8958c2de51f523013f7b3ae5a4a608a5f25ec69f8f28320a0331"
+expected_canonical_sha256 = "bbb614a6b08c28792ac2abb13ae370b3fa0cad83838149f006924a2eca249aa3"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/4-execute-registry-base.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = "631a591533c9f59a15ee74610900759e4132ca210d346f06d9c264b02374ef0e"
+expected_canonical_sha256 = "1683e5dc6be9dc7c903d167508e4f3f0b8ac04a28bc3092fd383df7269f8738e"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/4-execute-registry-fraxtal.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = "14b0dd002601deea0ebedf87fa76a9bac5775e4f9cdac6ec3e37e078243af8d7"
+expected_canonical_sha256 = "62d90b6b5cfbe8471d5e91e984b5f9427e5ca14f1d4fb5f25a41c521cb9ef0b3"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/4-execute-registry-optimism.json"
+safe_address = "0x000000000000000000000000000000000000dEaD"
+safe_nonce   = "0"
+live         = false
+expected_output_sha256    = "77da949f69c699428561cea7aa67f8eb64dfaa609e4fcea491ee8e82af8092c3"
+expected_canonical_sha256 = "19270805841e2386e08bdadd7b1c543d7f5b3aeb6f8d46647a9a85075c2b5ab5"
+
+[[run.claim]]
+output_path  = "out/governance/placeholder/5-connect.json"
+safe_address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+safe_nonce   = "2"
+expected_output_sha256    = "216451902003e022d00e8d7d9d55913a02e122945048c8f1404d27c4e565ddda"
+expected_canonical_sha256 = "69e5fe21af20bc5da35edab26937d9d62e809d275103e7a026394c5a512799a6"
+expected_safe_tx_hash     = "0x45f8100f5084096887832d84bf844279da5c7c6cb4ced573b3ff8d8c54033797"

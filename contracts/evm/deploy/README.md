@@ -276,6 +276,72 @@ again, and creating a transmitter or bootstrapping a chain a second time reverts
 the entries that name the new chain. zkSync and Tron are left out: their transceivers
 are not at a predicted address, so neither they nor any lane to them is in these files.
 
+### Attesting the governance payloads
+
+Each file is checked with [forge-attest](https://github.com/crossecute/forge-attest) before it is
+signed or sent. [`governance.attest.toml`](governance.attest.toml) claims every file the script
+writes. forge-attest clones this repository at the release commit, reruns the script, and compares
+each file with its pins:
+
+- Files 1, 3 and 5 pin the file's sha256, the sha256 of the Safe transaction it becomes on the
+  owner's Safe at its nonce, and that transaction's `safeTxHash`, which the signer's device
+  shows. Once one is queued, forge-attest also compares it with what the Safe Transaction
+  Service holds at that nonce.
+- Files 2 and 4 pin the two sha256s only. No one signs them: anyone calls the timelock's
+  `executeBatch`, which runs only an operation file 1 or 3 scheduled, so the pin covers the
+  executor's own transaction rather than what governance does. forge-attest reads a batch only
+  once it is bound to a Safe, and its Solidity cross-check refuses the zero address, so they are
+  bound to `0x…dEaD`, which is no Safe, with `live = false`.
+
+At release:
+
+1. Merge the final `deploy/`, `governance.toml` and every other file the script reads. That
+   commit is the release commit.
+2. Fill each `<...>` in `governance.attest.toml`: the release commit, the forge version, the
+   owner's Safe address and version, and the nonces of files 1, 3 and 5, the owner Safe's next
+   three if it executes nothing in between.
+3. From a forge-attest checkout at the commit
+   [`governance-attest.yml`](../../../.github/workflows/governance-attest.yml) pins, run
+   `./attest.sh --config <path to governance.attest.toml>`. With the pins blank it prints every
+   hash, and each call's target and selector, and reports `NOT ATTESTED`. Review each
+   transaction, write the hashes into the config, and merge it as a reviewed change.
+4. Before each submission, run it again; it must print `ATTESTED`. Submit only a file whose
+   sha256 is its pin. For files 1, 3 and 5, import it into the Safe Transaction Builder and check
+   that the device shows the pinned `safeTxHash`. Once it is queued, run again and check that
+   its claim reports the queued transaction matches. `--require-live` fails every claim not yet
+   queued, so leave it out until file 5 is; a different transaction at the nonce fails without
+   it.
+5. If the owner's Safe executes another transaction first, re-pin the nonce, canonical sha256 and
+   `safeTxHash` of each file still to come. A file's own sha256 does not move.
+
+Do not run `--attest` with this config: it proposes every claim at once, so files 3 and 5 would
+be queued alongside file 1.
+
+forge-attest v1.4.1 has two limits here:
+
+- It runs `forge` at the clone's root. `producer_setup` copies `contracts/evm` there and
+  `contracts/safe-guard/src` beside it, so every source path relative to the project root is a
+  checkout's, and the files are byte for byte the ones a checkout writes.
+- It does not require every file under forge's `out/` to be claimed. `GovernanceAttestTest`
+  checks that the script writes exactly the files both configs name.
+
+[`governance-placeholder.attest.toml`](../test/deploy/config/governance-placeholder.attest.toml)
+is the same config on placeholder inputs, anvil's public test accounts as owner and deployer,
+with every hash pinned. The `governance-attest` workflow runs it on every change under
+`contracts/evm/`, and `GovernanceAttestTest` checks its files' sha256 in `forge test`. A change
+that moves the payloads fails both until its pins move with it. To read the new values, commit
+the change and run, from the repository root:
+
+```
+sed -e "s|^producer_repo .*|producer_repo   = \"file://$PWD\"|" \
+    -e "s|^producer_commit .*|producer_commit = \"$(git rev-parse HEAD)\"|" \
+    contracts/evm/test/deploy/config/governance-placeholder.attest.toml >/tmp/placeholder.attest.toml
+<forge-attest checkout>/attest.sh --config /tmp/placeholder.attest.toml --json 2>/dev/null \
+  | jq -r '.claims[] | [.output_path, .hashes.output_sha256, .hashes.canonical_sha256, .hashes.safe_tx] | @tsv'
+```
+
+A failing workflow run also prints them in its log.
+
 ## Marking a chain live
 
 A registry refuses every bootstrap, and its quote, to a chain until its owner, the timelock,

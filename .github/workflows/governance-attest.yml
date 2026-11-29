@@ -1,0 +1,49 @@
+name: governance attest
+
+# Runs forge-attest over the governance payloads written from the placeholder inputs, the release
+# procedure in contracts/evm/deploy/README.md ("Attesting the governance payloads") with
+# placeholder values. A change that moves the payloads fails here until the pins in
+# contracts/evm/test/deploy/config/governance-placeholder.attest.toml move with it.
+
+on:
+  pull_request:
+    paths:
+      - "contracts/evm/**"
+      - "contracts/safe-guard/src/**"
+      - ".gitmodules"
+      - ".github/workflows/governance-attest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "contracts/evm/**"
+      - "contracts/safe-guard/src/**"
+      - ".gitmodules"
+      - ".github/workflows/governance-attest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Actions pinned by commit: a moved tag would change what runs against this repo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A commit cannot name itself, so the config names none; forge-attest clones this checkout
+      # at the commit under test.
+      - name: Point the config at this commit
+        run: |
+          config="$RUNNER_TEMP/governance-placeholder.attest.toml"
+          sed -e "s|^producer_repo .*|producer_repo   = \"file://$GITHUB_WORKSPACE\"|" \
+              -e "s|^producer_commit .*|producer_commit = \"$GITHUB_SHA\"|" \
+              contracts/evm/test/deploy/config/governance-placeholder.attest.toml >"$config"
+          grep -qx "producer_commit = \"$GITHUB_SHA\"" "$config"
+          echo "ATTEST_CONFIG=$config" >>"$GITHUB_ENV"
+
+      - uses: crossecute/forge-attest@ac95bde3d0bf30530bf0140e63f69887bf663720 # v1.4.1
+        with:
+          config: ${{ env.ATTEST_CONFIG }}
+          # The version test.yml builds with; forge re-runs the script, so it is part of the claim.
+          foundry-version: v1.8.1

@@ -153,6 +153,10 @@ and trust assumptions.
   chain added after the first, need the generation that deployed each chain (the governor's
   receivers sit at other addresses there), and reading the pending pairs from the registries
   would replace naming them.
+- **forge-attest runs `forge` only at a repository's root.** The governance attest configs'
+  `producer_setup` copies the Foundry project there. Running it in `contracts/evm` instead needs
+  a forge-attest release
+  ([deploy README](../contracts/evm/deploy/README.md#attesting-the-governance-payloads)).
 - **Gating inbound on `Live`, or binding `markLive` to a deployer.** Inbound authentication uses
   the registry's prediction for a `Pending` entry, and `markLive` marks whatever the entry holds
   when it executes. Operators cover both in the deployment procedure (README, "Marking a
