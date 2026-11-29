@@ -2,7 +2,7 @@
 
 A file-by-file reference of the SDK's Foundry scripting files: the script base contracts in `contracts` and the example script in `script`. It is written in the same form as [the naming and function reference](naming-spec.md), and the names follow the same rules. Each file has one sentence on what it is, and each function that another file calls, or that a user can run, has a row saying what it does, who calls it, and whether a user calls it.
 
-The SDK part of the naming reference leaves these files out, and its "Called by" cells do not list their functions. The names here are the ones the SDK takes at the protocol 0.3.0 sync, so they can differ from the SDK's `main` until then. Callers are matched by name and call syntax, not by a compiler.
+The SDK part of the naming reference leaves these files out, and its "Called by" cells do not list their functions. Callers are matched by name and call syntax, not by a compiler.
 
 ## Foundry library scripts: `contracts`
 

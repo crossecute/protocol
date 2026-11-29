@@ -2,7 +2,7 @@
 
 The naming rules for `crossecute/protocol` and the `crossecute/sdk` that tracks it, followed by a file-by-file reference of the code. Each file has one sentence on what it is. Each function that another file calls, or that a user can call, has a row saying what it does, who calls it, and whether a user calls it. New functions follow the rules below, and a rename that breaks a rule is a bug in the rename.
 
-Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK, written with the names it takes from the protocol 0.3.0 sync, so it can differ from the SDK's `main` until that sync lands; its last section lists the differences. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
+Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK, with the names it took in the protocol 0.3.0 sync. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
 
 ## How to read the tables
 
@@ -2376,25 +2376,3 @@ A dash means that surface has no function for the concept. Only concepts that ha
 | LayerZero OFT leaf check | `LzOftConduitAddress.requireDestinations` | `LzOft.requireLeaves` | `requireLzOftLeaves` |
 | `createTransmitter` calldata | `LzOftConduitFactory.createTransmitter` | `LzOft.createTransmitterCalldata` | `createLzOftTransmitterCalldata`, `lzOftCreateTx` |
 | Provider chain id setter | `setProviderId` on `CcipTransceiverBase`, `HyperlaneTransceiverBase`, `LzTransceiverBase`, `OpStackTransceiver` and `WormholeTransceiver`, each wrapping `ProviderChainId._setProviderId` | - | - |
-
-# Part 5: SDK names at the protocol 0.3.0 sync
-
-The SDK's `main` still uses the names in the left column. At the sync, apply the renames below and replace `quoteSignedMessage` with `quoteMessageSigned` in the `MEMBERS` table of `scripts/sync-protocol.py`. Regenerate `ts/src/signedAbi.ts` and update the release assertion in `ts/test/protocolRelease.test.ts` and the quote example in `docs/usage.md`. Remove this section once the sync lands.
-
-| Surface | Current name | Name after the sync |
-|---|---|---|
-| TypeScript | `checkLzOftLeaves`, `checkMerklePlan`, `checkPlan`, `checkSafeTx`, `checkSignedDispatchRange` | `requireLzOftLeaves`, `requireMerklePlan`, `requirePlan`, `requireSafeTx`, `requireSignedDispatchRange` |
-| TypeScript | `verifyMerklePackage`, `verifyDeliveryBundle`, `validateAuthorityGraph` | `requireMerklePackage`, `requireDeliveryBundle`, `requireAuthorityGraph` |
-| TypeScript | `signedSendData`, `signedBootstrapData` | `sendMessageCalldataSigned`, `bootstrapCalldataSigned` |
-| TypeScript | `registerRootData`, `publishLeavesData`, `merklePublishData`, `relayLeafData` | `registerRootCalldata`, `publishLeavesCalldata`, `publishMerklePackageCalldata`, `relayLeafCalldata` |
-| TypeScript | `submitMessageData`, `submitLeafData`, `submitAuthorityData`, `submitAuthorityBatchData` | `submitMessageCalldata`, `submitLeafCalldata`, `submitAuthorityCalldata`, `submitAuthorityBatchCalldata` |
-| TypeScript | `createLzOftTransmitterData`, `safeBatchData`, `multiSendData`, `homeCallData` | `createLzOftTransmitterCalldata`, `safeBatchCalldata`, `multiSendCalldata`, `homeCalldata` |
-| TypeScript | `encodeSignedBootstrap` | `encodeBootstrapBodySigned` |
-| TypeScript | `deliveryBundleToJSON`, `deliveryBundleFromJSON`, `merklePackageToJSON`, `merklePackageFromJSON` | `deliveryBundleToJsonObject`, `deliveryBundleFromJsonObject`, `merklePackageToJsonObject`, `merklePackageFromJsonObject` |
-| TypeScript | authority action `adopt` | `select` |
-| Foundry | `SignedDispatch.sendData`, `bootstrapData`, `registerData`, `publishData`, `relayData` | `sendMessageCalldataSigned`, `bootstrapCalldataSigned`, `registerRootCalldata`, `publishLeavesCalldata`, `relayLeafCalldata` |
-| Foundry | `SignedDispatch.submitData` (two overloads) | `submitMessageCalldata`, `submitLeafCalldata` |
-| Foundry | `SignedDispatch.bootstrapBody` | `bootstrapBodySigned` |
-| Foundry | `MerklePackages.registerData`, `publishData`, `check` | `registerRootCalldata`, `publishLeavesCalldata`, `requireMerklePlan` |
-| Foundry | `LzOft.createTransmitterData`, `checkLeaves` | `createTransmitterCalldata`, `requireLeaves` |
-| Foundry | `LzDvn.requiresDeadDvn` | `isDeadDvnRequired` |
