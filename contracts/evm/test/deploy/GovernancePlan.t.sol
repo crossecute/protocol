@@ -51,7 +51,6 @@ contract GovernancePlanTest is Test {
 
     /// @dev The same values `ProductionDeploy.t.sol` sets, since the environment is shared.
     function setUp() public {
-        _setEnv("MIN_COUNTERPART_PROVENANCE", "1");
         _setEnv("LZ_ENDPOINT", vm.toString(address(0xE0001)));
         _setEnv("CCIP_ROUTER", vm.toString(address(0xE0002)));
         _setEnv("HYPERLANE_MAILBOX", vm.toString(address(0xE0003)));

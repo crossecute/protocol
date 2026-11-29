@@ -181,6 +181,28 @@ contract DeployChainTest is Test {
             GovernanceConfig.read(GovernanceConfig.defaultFile(), ChainConfig.chains(ChainConfig.defaultDir()));
         assertEq(p.proxyInitCodeHash, keccak256(type(Proxy).creationCode));
     }
+
+    /// @dev Every launch chain is a parity chain, so only an Arachnid-derived counterpart is trusted.
+    function test_theProductionFileTrustsOnlyPredeterminedCounterparts() public view {
+        Governance memory p =
+            GovernanceConfig.read(GovernanceConfig.defaultFile(), ChainConfig.chains(ChainConfig.defaultDir()));
+        assertEq(uint8(p.minCounterpartProvenance), uint8(Provenance.Predetermined));
+    }
+
+    function test_eachGradeNameParses() public {
+        GradeHarness h = new GradeHarness();
+        assertEq(uint8(h.grade("unknown")), uint8(Provenance.Unknown));
+        assertEq(uint8(h.grade("unique")), uint8(Provenance.Unique));
+        assertEq(uint8(h.grade("predetermined")), uint8(Provenance.Predetermined));
+    }
+
+    function test_anUnknownGradeNameIsRefused() public {
+        GradeHarness h = new GradeHarness();
+        vm.expectRevert(
+            abi.encodeWithSelector(DeployCheck.selector, "governance.toml: min_counterpart_provenance names a grade")
+        );
+        h.grade("Predetermined");
+    }
 }
 
 /// @dev `CcipTransceiver`'s constructor and initializer read nothing from the router.
@@ -190,5 +212,11 @@ contract RouterStub {}
 contract RequireSetHarness {
     function check(Governance memory g) external pure {
         GovernanceConfig.requireSet(g);
+    }
+}
+
+contract GradeHarness {
+    function grade(string memory name) external pure returns (Provenance) {
+        return GovernanceConfig.grade(name);
     }
 }

@@ -32,6 +32,12 @@ proposers = ["layerzero", "ccip"]
 # the build to the same value.
 proxy_init_code_hash = "0x825940f5905807e2b38780497d34b22480ffdb4cd09cdfd4720a194910beada6"
 
+# The lowest grade a transceiver accepts for a counterpart chain: "unknown", "unique" or
+# "predetermined" (src/registry/Provenance.sol). Every launch chain is a parity chain whose
+# transceivers sit at Arachnid-derived addresses, so only "predetermined" counterparts are trusted.
+# Each transceiver starts with this bar; the timelock can change it later with `setRouting`.
+min_counterpart_provenance = "predetermined"
+
 # Each provider's salt, which `deployed_by` deploys its transceiver under on every chain.
 # Write-once in every registry. `deployed_by` is the broadcasting account, not a conduit.
 # One deployer serves every provider, so each salt must differ: the deploy scripts refuse a
