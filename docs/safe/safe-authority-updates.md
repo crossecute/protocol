@@ -162,7 +162,8 @@ using the staged portable signatures and nested approvals, never the source exec
 signature set. `publishedAuthority(sourceSafe, updateHead)` retains its keccak256 hash.
 Activation publishes no relayable submission. It emits
 `AuthorityActivated(sourceSafe, updateHead, graph)`, where `graph` is
-`abi.encode(AuthorityGraph)`, because the source stores only the graph's hash. Publication,
+`abi.encode(AuthorityGraph)`, because the source stores only the graph's hash. The event adds
+about 6,900 gas once for a three-owner, single-Safe graph and grows with the graph. Publication,
 the activation event and all their writes revert if source execution fails. The
 [archive utility](../../tools/authority-archive/README.md) imports full graphs and exact
 submissions against source hashes, retrieves selected witnesses and ordered catch-up chains,

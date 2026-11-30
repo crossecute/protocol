@@ -139,7 +139,7 @@ transaction as a `SafeTx` with `data` empty, and the signed target fills it from
 calldata, which the Safe passed it. The signature blob is the complete original `signatures`
 argument: owner signatures, any nested contract-signature data with its offsets, and the policy
 extension if present. There is no byte cap. Staging, cleanup and the owner-execution lock
-cost 16,263 gas for the two-EOA-signature fixture without an extension. Larger blobs add
+cost 16,211 gas for the two-EOA-signature fixture without an extension. Larger blobs add
 copying and transient-storage costs; the measured sizes are in
 [`contracts/safe-guard/README.md`](../../contracts/safe-guard/README.md#gas). The record lives in
 EIP-1153 transient storage starting at a per-Safe id, `keccak256(abi.encode(safe, NAMESPACE))`.
@@ -210,10 +210,11 @@ The signed transmitter in #108 checks its owner Safe's installed guard for publi
 that source registration. Direct receiver submission verifies the registration's quorum
 signatures against stored authority and can proceed without source registration or publication.
 
-**Cost.** Publication execution costs about 56,000 gas for one leaf and about 6,600 gas per
-further leaf, plus the leaves' calldata
+**Cost.** For 448-byte leaves, publication execution costs about 61,000 gas for one leaf and
+about 11,000 gas per further leaf, plus the leaves' calldata
 ([`contracts/safe-guard/README.md`](../../contracts/safe-guard/README.md#gas)). The check adds one
-storage read to `registerRoot`.
+storage read to `registerRoot`. The registration event costs about 8,000 gas with two EOA
+signatures and no policy extension, and grows with the signature blob.
 
 ## Transmitter side
 
