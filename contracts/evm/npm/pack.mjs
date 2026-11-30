@@ -1,7 +1,8 @@
 // Builds the publishable tree under npm/: every src/ file whose imports stay within src/,
-// OpenZeppelin, and the guard, rewritten to relative imports, plus the ABIs of what it ships.
+// OpenZeppelin, and the guard, rewritten to relative imports, plus the ABIs of what it ships and
+// the repository's license.
 // Run from contracts/evm via `npm --prefix npm run build`.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize, posix, relative } from "node:path";
 
 const root = process.cwd();
@@ -67,6 +68,8 @@ for (let changed = true; changed; ) {
 
 rmSync(join(outDir, "contracts"), { recursive: true, force: true });
 rmSync(join(outDir, "abi"), { recursive: true, force: true });
+// npm packs a LICENSE only from the package directory.
+copyFileSync(join(root, "../../LICENSE"), join(outDir, "LICENSE"));
 
 for (const repo of [...shipped].sort()) {
   const pkg = packagePath(repo);
