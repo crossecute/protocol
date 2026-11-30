@@ -30,9 +30,9 @@ struct SignedSafeTx {
 ///      `safeTxGas` and `gasPrice` are always zero, which the inherited policy check requires.
 interface ICrossecuteGuard {
     event NestedSafeApprovalCached(address indexed childSafe, bytes32 indexed messageHash);
-    /// @notice One per leaf of a `publishLeaves` call, in leaf order. Recover the leaf from the
-    ///         indexed element in the guard call's input. Nested calls require a transaction trace.
-    event LeafPublished(bytes32 indexed root, bytes32 indexed leafHash, uint256 index);
+    /// @notice One per leaf of a `publishLeaves` call, in leaf order. `leaf` is the element of
+    ///         the call's input that `leafHash` commits to.
+    event LeafPublished(bytes32 indexed root, bytes32 indexed leafHash, uint256 index, bytes leaf);
 
     error NoLiveRecord(address safe);
     error NotSignedTarget(address caller);

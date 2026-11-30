@@ -146,7 +146,7 @@ contract CrossecuteGuard is SafePolicyGuardBase, ICrossecuteGuard, SourceAuthori
         $published[root] = true;
         for (uint256 i = 0; i < count; ++i) {
             // forge-lint: disable-next-line(reentrancy-events) this function makes no external call
-            emit LeafPublished(root, leafHashes[i], i);
+            emit LeafPublished(root, leafHashes[i], i, leaves[i]);
         }
     }
 

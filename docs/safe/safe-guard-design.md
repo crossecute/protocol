@@ -41,7 +41,7 @@ These are settled. The sections below describe each in full.
   staged record. The complete signature blob is staged, with no size cap. Unsigned protocol
   transmitters use the same bootstrap selector and leave the record for the post-hook to clear.
 - **Leaf publication.** Anyone can publish a Merkle tree's ordered, encoded leaves to the guard,
-  which records the root and emits one event per leaf. The owner pre-hook checks publication
+  which records the root and emits one event per leaf carrying its bytes. The owner pre-hook checks publication
   when `registerRoot(bytes32)` is the top-level Safe call. It stages nothing for registration.
 - **Consumption.** `consume(address safe)` is callable only by the signed target, once. The
   transmitter does not compare calldata or value with the record; the direct call from the Safe
@@ -171,23 +171,21 @@ transactions never stage a record and the installed module guard rejects both se
 
 For a Merkle dispatch ([#108](https://github.com/crossecute/protocol/issues/108)) the Safe signs
 only `registerRoot(bytes32)`. Each relay or direct submission carries one leaf and its proof,
-so the leaves must be available separately. The ordered leaves are in the input of the
-earlier `publishLeaves(bytes[] leaves)` call.
+so the leaves must be available separately. The events of the earlier
+`publishLeaves(bytes[] leaves)` call carry them.
 
 **Publication.** Anyone can call `publishLeaves`, any number of times. Each element is one leaf's
 `abi.encode`d fields; the guard does not decode them. The guard hashes each leaf as
 `keccak256(abi.encode(keccak256(leaf)))`, builds the tree with #108's rules (an internal node
 hashes its children smaller first, a level's unpaired last hash moves up unchanged, and one
-leaf is its own root), records the root, and emits `LeafPublished(root, leafHash, index)` for
-each leaf in order. An empty list reverts with `NoLeaves`. Records are keyed by root alone, so
+leaf is its own root), records the root, and emits `LeafPublished(root, leafHash, index, leaf)`
+for each leaf in order. An empty list reverts with `NoLeaves`. Records are keyed by root alone, so
 one publication serves every Safe on the guard.
 
-**Indexing.** Use the receipt events to find the publication transaction. For a direct call to
-the guard, decode the transaction input. For a publication through another contract, use a
-transaction trace that exposes the input of the guard call that emitted the events. Match
-events to their call if the transaction publishes more than once. Recompute the leaf hashes
-and root from that call's ordered leaves before building proofs. A publisher can call the
-guard directly to make the leaves recoverable with standard transaction and receipt data.
+**Indexing.** The events recover a publication, including one made through another contract,
+without transaction input or traces. Each publication's indexes start at zero and are
+consecutive, which separates publications in one transaction. Recompute each leaf hash from
+`leaf`, and the root from the hashes in index order, before building proofs.
 
 **Registration check.** In the pre-hook, an owner transaction with the top-level `registerRoot` selector
 reverts with `RootNotPublished(root)` unless the guard has recorded the root. The root is the

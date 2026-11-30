@@ -506,11 +506,11 @@ Cases:
   calldata, and collects nested evidence from the child guards. Neither holds leaf data.
 - **Q8.4** Publish the complete ordered, encoded leaves in calldata to a guard entry
   point in a prior source transaction. The guard computes and records the Merkle root
-  and emits one event per leaf with its indexed leaf hash. An indexer can use the
-  events to find the publication transaction and recover the leaves and build proofs.
+  and emits one event per leaf with its indexed leaf hash and its bytes. An indexer can
+  recover the leaves from those events and build proofs.
   The Safe then signs and executes `registerRoot(bytes32)`. Its guard reverts unless the
   root was published, and stages nothing. Relay uses the registered
-  root, one leaf and its proof. The full tree stays in the publication transaction.
+  root, one leaf and its proof.
   Anyone can publish. Records are keyed by root on the guard and shared by Safes
   using that guard. Each Safe authorizes registration separately. Guard work is tracked
   in [#131](https://github.com/crossecute/protocol/issues/131) for PR #117.

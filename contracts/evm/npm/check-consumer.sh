@@ -20,7 +20,8 @@ npm install --no-audit --no-fund --loglevel=error "./$tarball" "@openzeppelin/co
 node --input-type=module <<'JS'
 import assert from "node:assert/strict";
 import {
-  ILzOftConduitFactoryAbi, ISignedReceiverAbi, ISignedTransmitterAbi, ISourceAuthorityGuardAbi, SafeBatchExecutorAbi,
+  ICrossecuteGuardAbi, ILzOftConduitFactoryAbi, ISignedReceiverAbi, ISignedTransmitterAbi, ISourceAuthorityGuardAbi,
+  SafeBatchExecutorAbi,
 } from "@crossecute/protocol/abi";
 
 const has = (abi, type, name) => abi.some((entry) => entry.type === type && entry.name === name);
@@ -55,6 +56,7 @@ for (const [abi, type, names] of [
   [ISignedReceiverAbi, "event", ["LeafExecuted", "MessageExecuted"]],
   [ISignedReceiverAbi, "error", ["NonceNotNext", "ConflictingLeaf", "UnknownWire"]],
   [ISourceAuthorityGuardAbi, "event", ["AuthorityActivated", "AuthorityPublished", "AuthorityUpdateExecuted"]],
+  [ICrossecuteGuardAbi, "event", ["LeafPublished"]],
   [ISourceAuthorityGuardAbi, "error", ["NotActivated", "PositionNotExecuted", "AuthorityHashMismatch"]],
 ]) {
   for (const name of names) assert(has(abi, type, name), `Missing ${type} ${name}`);

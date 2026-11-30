@@ -100,8 +100,8 @@ and trust assumptions.
   to simulate the exact delivery, check the lane's configured payload limit, and quote the fee.
 - **Published leaves need an indexer.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
   and the guard tests check the same three-leaf publication vector. An indexer can recover
-  ordered leaves from the guard call input and use the SDK to build proofs. See
-  [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication) for trace requirements.
+  ordered leaves from the guard's `LeafPublished` events and use the SDK to build proofs. See
+  [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication).
 - **`_ownerSignatures` coverage lives in the guard project.** Its child approval tests cover the
   policy-engine fork's signature helper. See the [guard dependency pins](../contracts/safe-guard/README.md#pins).
 - **Wormhole publish-only messages need a deliverer.** A multisig cannot carry a relay

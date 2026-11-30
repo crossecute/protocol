@@ -6,6 +6,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {Safe} from "safe-smart-account/Safe.sol";
 import {Enum} from "safe-smart-account/libraries/Enum.sol";
 import {ICrossecuteGuard} from "../src/ICrossecuteGuard.sol";
+import {Batch} from "./Batch.sol";
 import {GuardTestBase} from "./GuardTestBase.sol";
 import {RootCollider, TestTransmitter} from "./TestTransmitter.sol";
 
@@ -70,7 +71,7 @@ contract LeafPublicationTest is GuardTestBase {
 
         for (uint256 i = 0; i < 3; ++i) {
             vm.expectEmit(true, true, false, true, address(guard));
-            emit ICrossecuteGuard.LeafPublished(root, leafHashes[i], i);
+            emit ICrossecuteGuard.LeafPublished(root, leafHashes[i], i, leaves[i]);
         }
         vm.prank(STRANGER);
         assertEq(guard.publishLeaves(leaves), root);
@@ -97,28 +98,32 @@ contract LeafPublicationTest is GuardTestBase {
         assertTrue(guard.isPublished(root));
     }
 
-    /// @dev An indexer reads the leaves from the publication calldata, matches each to its event
-    ///      and builds a proof the OpenZeppelin verifier accepts for the root in the event.
+    /// @dev An indexer rebuilds each leaf and proof from the logs alone, here for a publication
+    ///      through another contract, whose guard calldata is not the transaction input.
     /// forge-config: default.fuzz.runs = 64
     function testFuzz_publish_indexerReconstructsProofs(uint8 count) public {
         bytes[] memory leaves = MerkleReference.executionLeaves(bound(count, 1, 33));
-        bytes memory input = abi.encodeCall(ICrossecuteGuard.publishLeaves, (leaves));
+        Batch.Call[] memory calls = new Batch.Call[](1);
+        calls[0] = Batch.Call(address(guard), abi.encodeCall(ICrossecuteGuard.publishLeaves, (leaves)), false);
+        Batch publisher = new Batch();
 
         vm.recordLogs();
-        vm.prank(STRANGER);
-        (bool success,) = address(guard).call(input);
-        assertTrue(success);
+        publisher.run(calls);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
+        assertEq(logs.length, leaves.length);
         bytes32 eventRoot = logs[0].topics[1];
         assertTrue(guard.isPublished(eventRoot));
-        bytes[] memory recovered = abi.decode(_slice(input, 4), (bytes[]));
-        assertEq(logs.length, recovered.length);
-        for (uint256 i = 0; i < recovered.length; ++i) {
+        bytes[] memory recovered = new bytes[](logs.length);
+        for (uint256 i = 0; i < logs.length; ++i) {
             assertEq(logs[i].topics[0], ICrossecuteGuard.LeafPublished.selector);
             assertEq(logs[i].topics[1], eventRoot);
-            assertEq(logs[i].topics[2], MerkleReference.leafHash(recovered[i]));
-            assertEq(abi.decode(logs[i].data, (uint256)), i);
+            (uint256 index, bytes memory leaf) = abi.decode(logs[i].data, (uint256, bytes));
+            assertEq(index, i);
+            assertEq(logs[i].topics[2], MerkleReference.leafHash(leaf));
+            recovered[i] = leaf;
+        }
+        for (uint256 i = 0; i < logs.length; ++i) {
             assertTrue(MerkleProof.verify(MerkleReference.proof(recovered, i), eventRoot, logs[i].topics[2]));
         }
     }
@@ -218,12 +223,5 @@ contract LeafPublicationTest is GuardTestBase {
                 Enum.Operation.Call
             )
         );
-    }
-
-    function _slice(bytes memory data, uint256 start) internal pure returns (bytes memory out) {
-        out = new bytes(data.length - start);
-        for (uint256 i = 0; i < out.length; ++i) {
-            out[i] = data[start + i];
-        }
     }
 }
