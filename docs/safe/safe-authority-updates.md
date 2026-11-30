@@ -40,7 +40,7 @@ selection: its updateHead and the selected graph. The bootstrap caller supplies 
 graph, and the transmitter requires its hash to equal the guard's
 selection(safe).authorityHash. The source guard stores only that selection, executed-head
 record hashes and publication hashes. Full source graphs are caller-supplied witnesses,
-available from staging calldata and published update submissions. A signed bootstrap
+available from the guard's activation and publication events. A signed bootstrap
 reverts until the Safe has [activated](#activation). The
 destination stores the head and graph on the provider's and source transceiver's
 authentication: signatures cannot prove a carried graph. Owners confirm a receiver's
@@ -160,13 +160,16 @@ an executed ownership change or selection, alongside `AuthorityUpdateExecuted`.
 `submission` is exactly `abi.encode(SafeTxEvidence, AuthorityGraph, ChildUpdate[])`,
 using the staged portable signatures and nested approvals, never the source execution
 signature set. `publishedAuthority(sourceSafe, updateHead)` retains its keccak256 hash.
-Activation publishes no relayable submission. Publication and all its writes revert if
-source execution fails. The [archive utility](../../tools/authority-archive/README.md) imports
-full graphs and exact submissions against source hashes, retrieves selected witnesses and
-ordered catch-up chains, and rejects missing or corrupt evidence. Activation graphs must
-be preserved from staging calldata or a bootstrap, since activation publishes no full
-submission. Operators provide finalized inputs, independent backups and restoration
-checks. The utility does not run an indexer or replace on-chain signature verification.
+Activation publishes no relayable submission. It emits
+`AuthorityActivated(sourceSafe, updateHead, graph)`, where `graph` is
+`abi.encode(AuthorityGraph)`, because the source stores only the graph's hash. The event adds
+about 6,900 gas once for a three-owner, single-Safe graph and grows with the graph. Publication,
+the activation event and all their writes revert if source execution fails. The
+[archive utility](../../tools/authority-archive/README.md) imports full graphs and exact
+submissions against source hashes, retrieves selected witnesses and ordered catch-up chains,
+and rejects missing or corrupt evidence. Operators provide finalized inputs, independent
+backups and restoration checks. The utility does not run an indexer or replace on-chain
+signature verification.
 
 Anyone may call `relayAuthority(recipient, submission, attributes)` on a signed
 transmitter. `quoteAuthority` takes the same arguments. Both hash the carried SafeTx in
@@ -491,7 +494,7 @@ overwrite it. A destination cannot know what executed on source, so a receiver
 captured this way stays on that branch and no recovery bypass exists (Y2, Y3). A new
 receiver starts from the head and graph its bootstrap carried, so a retired quorum
 can neither seed it nor capture it before it exists: only successors of that head
-apply. Update calldata and guard events are archived off-chain for lagging receivers;
+apply. Guard events are archived off-chain for lagging receivers;
 a receiver stores its selection, graph cache and one exact current-submission hash for provider retries.
 
 Accepted receiver commitments survive root and nested ownership changes (D92).

@@ -37,9 +37,8 @@ object. Imports are idempotent; conflicting contents reject. There is no mutable
 "latest" pointer. A partial import can leave an unused graph, but cannot expose a
 partial submission. Filesystem guarantees and backups determine actual durability.
 
-For activation, retain the full graph supplied to `stageUpdate` before executing the
-Safe transaction. Activation emits no full submission. Its graph can also be obtained
-from a later bootstrap carrying that same selection. For successors, retain the full
+For activation, retain the `graph` field of the configured guard's `AuthorityActivated`.
+The same graph is also carried by a bootstrap of that selection. For successors, retain the full
 `submission` field of every `AuthorityPublished` emitted by the configured guard,
 including its embedded child evidence. Also retain source receipts/block hashes and
 apply the source chain's finality policy before treating a log as canonical. A scanner
@@ -61,9 +60,9 @@ with an older cached graph.
 Each input file below contains one `0x`-prefixed ABI byte string, with no selector.
 `graph.hex` is `abi.encode(AuthorityGraph)`. `submission.hex` is exactly
 `abi.encode(SafeTxEvidence, AuthorityGraph, ChildUpdate[])`, as published. Decode a
-log's data as `(bytes)` to extract the submission, rather than storing the log's ABI
-wrapper. The graph can be extracted from staging calldata or a signed bootstrap's
-encoded graph. The Solidity types are defined in `contracts/evm/src/messaging/`.
+log's data as `(bytes)` to extract the submission or activation graph, rather than storing
+the log's ABI wrapper. A graph can also be extracted from a signed bootstrap's encoded graph.
+The Solidity types are defined in `contracts/evm/src/messaging/`.
 
 ```bash
 # Fill these values from the configured source and finalized state.

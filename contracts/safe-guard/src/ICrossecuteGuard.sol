@@ -30,9 +30,16 @@ struct SignedSafeTx {
 ///      `safeTxGas` and `gasPrice` are always zero, which the inherited policy check requires.
 interface ICrossecuteGuard {
     event NestedSafeApprovalCached(address indexed childSafe, bytes32 indexed messageHash);
-    /// @notice One per leaf of a `publishLeaves` call, in leaf order. Recover the leaf from the
-    ///         indexed element in the guard call's input. Nested calls require a transaction trace.
-    event LeafPublished(bytes32 indexed root, bytes32 indexed leafHash, uint256 index);
+    /// @notice One per leaf of a `publishLeaves` call, in leaf order. `leaf` is the element of
+    ///         the call's input that `leafHash` commits to.
+    event LeafPublished(bytes32 indexed root, bytes32 indexed leafHash, uint256 index, bytes leaf);
+    /// @notice An owner transaction of `safe` with the `registerRoot(bytes32)` selector and a
+    ///         published root, on any target.
+    /// @dev `signatures` is the Safe hook's argument byte for byte, as `consume` returns it. It
+    ///      may hold entries a receiver rejects, such as `v = 1`, and nested approvals are not
+    ///      included. Any caller can run the hook for its own address, so a consumer checks the
+    ///      signed target and verifies the signatures against the authority it relies on.
+    event RootRegistrationPublished(address indexed safe, bytes32 indexed root, SignedSafeTx signedSafeTx);
 
     error NoLiveRecord(address safe);
     error NotSignedTarget(address caller);

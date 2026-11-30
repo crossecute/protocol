@@ -41,8 +41,9 @@ These are settled. The sections below describe each in full.
   staged record. The complete signature blob is staged, with no size cap. Unsigned protocol
   transmitters use the same bootstrap selector and leave the record for the post-hook to clear.
 - **Leaf publication.** Anyone can publish a Merkle tree's ordered, encoded leaves to the guard,
-  which records the root and emits one event per leaf. The owner pre-hook checks publication
-  when `registerRoot(bytes32)` is the top-level Safe call. It stages nothing for registration.
+  which records the root and emits one event per leaf carrying its bytes. When
+  `registerRoot(bytes32)` is the top-level Safe call, the owner pre-hook checks publication and
+  emits the signed registration. It stages nothing for registration.
 - **Consumption.** `consume(address safe)` is callable only by the signed target, once. The
   transmitter does not compare calldata or value with the record; the direct call from the Safe
   delivers what the owners signed.
@@ -138,7 +139,7 @@ transaction as a `SafeTx` with `data` empty, and the signed target fills it from
 calldata, which the Safe passed it. The signature blob is the complete original `signatures`
 argument: owner signatures, any nested contract-signature data with its offsets, and the policy
 extension if present. There is no byte cap. Staging, cleanup and the owner-execution lock
-cost 16,263 gas for the two-EOA-signature fixture without an extension. Larger blobs add
+cost 16,211 gas for the two-EOA-signature fixture without an extension. Larger blobs add
 copying and transient-storage costs; the measured sizes are in
 [`contracts/safe-guard/README.md`](../../contracts/safe-guard/README.md#gas). The record lives in
 EIP-1153 transient storage starting at a per-Safe id, `keccak256(abi.encode(safe, NAMESPACE))`.
@@ -171,23 +172,21 @@ transactions never stage a record and the installed module guard rejects both se
 
 For a Merkle dispatch ([#108](https://github.com/crossecute/protocol/issues/108)) the Safe signs
 only `registerRoot(bytes32)`. Each relay or direct submission carries one leaf and its proof,
-so the leaves must be available separately. The ordered leaves are in the input of the
-earlier `publishLeaves(bytes[] leaves)` call.
+so the leaves must be available separately. The events of the earlier
+`publishLeaves(bytes[] leaves)` call carry them.
 
 **Publication.** Anyone can call `publishLeaves`, any number of times. Each element is one leaf's
 `abi.encode`d fields; the guard does not decode them. The guard hashes each leaf as
 `keccak256(abi.encode(keccak256(leaf)))`, builds the tree with #108's rules (an internal node
 hashes its children smaller first, a level's unpaired last hash moves up unchanged, and one
-leaf is its own root), records the root, and emits `LeafPublished(root, leafHash, index)` for
-each leaf in order. An empty list reverts with `NoLeaves`. Records are keyed by root alone, so
+leaf is its own root), records the root, and emits `LeafPublished(root, leafHash, index, leaf)`
+for each leaf in order. An empty list reverts with `NoLeaves`. Records are keyed by root alone, so
 one publication serves every Safe on the guard.
 
-**Indexing.** Use the receipt events to find the publication transaction. For a direct call to
-the guard, decode the transaction input. For a publication through another contract, use a
-transaction trace that exposes the input of the guard call that emitted the events. Match
-events to their call if the transaction publishes more than once. Recompute the leaf hashes
-and root from that call's ordered leaves before building proofs. A publisher can call the
-guard directly to make the leaves recoverable with standard transaction and receipt data.
+**Indexing.** The events recover a publication, including one made through another contract,
+without transaction input or traces. Each publication's indexes start at zero and are
+consecutive, which separates publications in one transaction. Recompute each leaf hash from
+`leaf`, and the root from the hashes in index order, before building proofs.
 
 **Registration check.** In the pre-hook, an owner transaction with the top-level `registerRoot` selector
 reverts with `RootNotPublished(root)` unless the guard has recorded the root. The root is the
@@ -196,19 +195,26 @@ whole Safe execution, so the nonce does not advance and the same signatures can 
 publication. The guard applies this check to every target with that top-level selector.
 The inherited policy governs batched calls.
 
-**Nothing is staged.** The guard keeps no record of a registration's signatures. They are in the
-source `execTransaction` calldata, and whoever relays a leaf through the transmitter or submits
-it to the receiver supplies them from there.
+**Nothing is staged.** The guard stores no record of a registration's signatures. After the
+publication check it emits `RootRegistrationPublished(safe, root, signedSafeTx)` with the signed
+transaction and the hook's signature blob byte for byte, and whoever relays a leaf through the
+transmitter or submits it to the receiver can take the registration from this event. The blob
+is what Safe accepted for execution, so it can hold entries a receiver rejects, such as `v = 1`.
+Nested approvals are not in the event: `relayLeaf` collects them from the guard, and a direct
+submitter reads them with `getApproval`. Any address can run the hook for itself, so the event
+alone authorizes nothing. The transmitter and receiver check the signed target and verify the
+signatures.
 
 The signed transmitter in #108 checks its owner Safe's installed guard for publication when
 `registerRoot` executes, including when the call is inside a batch. Provider leaf relays use
 that source registration. Direct receiver submission verifies the registration's quorum
 signatures against stored authority and can proceed without source registration or publication.
 
-**Cost.** Publication execution costs about 56,000 gas for one leaf and about 6,600 gas per
-further leaf, plus the leaves' calldata
+**Cost.** For 448-byte leaves, publication execution costs about 61,000 gas for one leaf and
+about 11,000 gas per further leaf, plus the leaves' calldata
 ([`contracts/safe-guard/README.md`](../../contracts/safe-guard/README.md#gas)). The check adds one
-storage read to `registerRoot`.
+storage read to `registerRoot`. The registration event costs about 8,000 gas with two EOA
+signatures and no policy extension, and grows with the signature blob.
 
 ## Transmitter side
 

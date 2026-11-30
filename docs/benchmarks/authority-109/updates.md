@@ -28,17 +28,17 @@ witness in update or application wire messages.
 
 | Source case | Measured gas | Batch calldata bytes | Submission bytes | Provider body bytes |
 | --- | ---: | ---: | ---: | ---: |
-| EOA threshold change | 344,686 | 2,788 | 1,696 | 1,792 |
-| Nested child adoption | 484,225 | 4,804 | 3,392 | 3,488 |
-| Cached child approval | 517,409 | 5,476 | 4,128 | 4,224 |
-| Two-level adoption | 563,916 | 5,572 | 3,776 | 3,872 |
-| Shared child adoption | 698,679 | 6,788 | 4,384 | 4,480 |
+| EOA threshold change | 351,894 | 2,788 | 1,696 | 1,792 |
+| Nested child adoption | 493,326 | 4,804 | 3,392 | 3,488 |
+| Cached child approval | 526,035 | 5,476 | 4,128 | 4,224 |
+| Two-level adoption | 577,547 | 5,572 | 3,776 | 3,872 |
+| Shared child adoption | 711,435 | 6,788 | 4,384 | 4,480 |
 
 Receiver tests compile the production code with Solidity 0.8.28, Paris and the
 legacy compiler pipeline. They time receiver calls using portable Safe signatures.
-An owner swap with a newly cached graph takes 469,979 measured gas and 1,764
+An owner swap with a newly cached graph takes 473,671 measured gas and 1,764
 calldata bytes. Two consecutive selection updates of an already cached graph take
-260,592 measured gas and 3,012 calldata bytes through `submitAuthorityBatch`.
+268,720 measured gas and 3,012 calldata bytes through `submitAuthorityBatch`.
 These different operations do not establish a batch-versus-single gas saving.
 
 Timed regions use `gasleft()` differences inside Forge tests. They include call

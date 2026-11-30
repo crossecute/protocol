@@ -55,8 +55,8 @@ Envelope and routing:
   signatures and any nested approval evidence. The standalone message has no Merkle root,
   leaf or proof.
 - **D2.** The owner Safe can register any `bytes32` root. The transmitter records the root as
-  registered and stores no signatures: the signed registration is in the source
-  `execTransaction` calldata, and each relay or direct submission supplies it. Registration
+  registered and stores no signatures: the signed registration is in the source guard's
+  `RootRegistrationPublished` event, and each relay or direct submission supplies it. Registration
   needs no leaf data. A zero root can be registered once. Registering an existing root reverts
   with `RootAlreadyRegistered(bytes32 root)`.
 - **D3.** The signed Safe `to` must equal the receiver's configured source transmitter.
@@ -218,7 +218,8 @@ and use the separately supplied leaf and proof.
 - **Q1.5** The standalone quote and send use the signed `recipient`. The Merkle quote and
   relay use the leaf destination. Each pair prices the same final wire bytes.
 - **Q1.6** For an owner transaction calling `registerRoot(bytes32)`, the guard reverts unless
-  it previously recorded the root through Q8.4, and stages nothing. Reject that selector on the
+  it previously recorded the root through Q8.4, emits the signed registration, and stages
+  nothing. Reject that selector on the
   module path. The transmitter checks publication on the current guard too and records only
   the root, so a relayer supplies the signed registration along with the leaf and proof.
 - **Q1.7** Direct Merkle submission can execute a leaf when the provider is unavailable.
@@ -502,15 +503,16 @@ Cases:
 - **Q8.2** Before source execution, signatures exist only with signers or in the Safe
   Transaction Service. A partial set is useless until it meets the receiver's thresholds.
 - **Q8.3** The transmitter stores only which roots are registered. `relayLeaf` takes the
-  signed registration from its caller, who reads it from the source `execTransaction`
-  calldata, and collects nested evidence from the child guards. Neither holds leaf data.
+  signed registration from its caller, who reads it from the source guard's
+  `RootRegistrationPublished` event, and collects nested evidence from the child guards. Neither
+  holds leaf data.
 - **Q8.4** Publish the complete ordered, encoded leaves in calldata to a guard entry
   point in a prior source transaction. The guard computes and records the Merkle root
-  and emits one event per leaf with its indexed leaf hash. An indexer can use the
-  events to find the publication transaction and recover the leaves and build proofs.
+  and emits one event per leaf with its indexed leaf hash and its bytes. An indexer can
+  recover the leaves from those events and build proofs.
   The Safe then signs and executes `registerRoot(bytes32)`. Its guard reverts unless the
-  root was published, and stages nothing. Relay uses the registered
-  root, one leaf and its proof. The full tree stays in the publication transaction.
+  root was published, emits the signed registration, and stages nothing. Relay uses the
+  registered root, one leaf and its proof.
   Anyone can publish. Records are keyed by root on the guard and shared by Safes
   using that guard. Each Safe authorizes registration separately. Guard work is tracked
   in [#131](https://github.com/crossecute/protocol/issues/131) for PR #117.

@@ -5,7 +5,8 @@ import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProo
 import {Vm} from "forge-std/Vm.sol";
 import {Safe} from "safe-smart-account/Safe.sol";
 import {Enum} from "safe-smart-account/libraries/Enum.sol";
-import {ICrossecuteGuard} from "../src/ICrossecuteGuard.sol";
+import {ICrossecuteGuard, SafeTx, SignedSafeTx} from "../src/ICrossecuteGuard.sol";
+import {Batch} from "./Batch.sol";
 import {GuardTestBase} from "./GuardTestBase.sol";
 import {RootCollider, TestTransmitter} from "./TestTransmitter.sol";
 
@@ -70,7 +71,7 @@ contract LeafPublicationTest is GuardTestBase {
 
         for (uint256 i = 0; i < 3; ++i) {
             vm.expectEmit(true, true, false, true, address(guard));
-            emit ICrossecuteGuard.LeafPublished(root, leafHashes[i], i);
+            emit ICrossecuteGuard.LeafPublished(root, leafHashes[i], i, leaves[i]);
         }
         vm.prank(STRANGER);
         assertEq(guard.publishLeaves(leaves), root);
@@ -97,28 +98,32 @@ contract LeafPublicationTest is GuardTestBase {
         assertTrue(guard.isPublished(root));
     }
 
-    /// @dev An indexer reads the leaves from the publication calldata, matches each to its event
-    ///      and builds a proof the OpenZeppelin verifier accepts for the root in the event.
+    /// @dev An indexer rebuilds each leaf and proof from the logs alone, here for a publication
+    ///      through another contract, whose guard calldata is not the transaction input.
     /// forge-config: default.fuzz.runs = 64
     function testFuzz_publish_indexerReconstructsProofs(uint8 count) public {
         bytes[] memory leaves = MerkleReference.executionLeaves(bound(count, 1, 33));
-        bytes memory input = abi.encodeCall(ICrossecuteGuard.publishLeaves, (leaves));
+        Batch.Call[] memory calls = new Batch.Call[](1);
+        calls[0] = Batch.Call(address(guard), abi.encodeCall(ICrossecuteGuard.publishLeaves, (leaves)), false);
+        Batch publisher = new Batch();
 
         vm.recordLogs();
-        vm.prank(STRANGER);
-        (bool success,) = address(guard).call(input);
-        assertTrue(success);
+        publisher.run(calls);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
+        assertEq(logs.length, leaves.length);
         bytes32 eventRoot = logs[0].topics[1];
         assertTrue(guard.isPublished(eventRoot));
-        bytes[] memory recovered = abi.decode(_slice(input, 4), (bytes[]));
-        assertEq(logs.length, recovered.length);
-        for (uint256 i = 0; i < recovered.length; ++i) {
+        bytes[] memory recovered = new bytes[](logs.length);
+        for (uint256 i = 0; i < logs.length; ++i) {
             assertEq(logs[i].topics[0], ICrossecuteGuard.LeafPublished.selector);
             assertEq(logs[i].topics[1], eventRoot);
-            assertEq(logs[i].topics[2], MerkleReference.leafHash(recovered[i]));
-            assertEq(abi.decode(logs[i].data, (uint256)), i);
+            (uint256 index, bytes memory leaf) = abi.decode(logs[i].data, (uint256, bytes));
+            assertEq(index, i);
+            assertEq(logs[i].topics[2], MerkleReference.leafHash(leaf));
+            recovered[i] = leaf;
+        }
+        for (uint256 i = 0; i < logs.length; ++i) {
             assertTrue(MerkleProof.verify(MerkleReference.proof(recovered, i), eventRoot, logs[i].topics[2]));
         }
     }
@@ -162,6 +167,17 @@ contract LeafPublicationTest is GuardTestBase {
         assertFalse(transmitter.stagedDuringRegistration());
     }
 
+    /// @dev The recorded blob is the hook's argument, policy extension included.
+    function test_registerRoot_publishesSignedRegistration() public {
+        bytes32 root = guard.publishLeaves(MerkleReference.executionLeaves(3));
+        bytes memory data = abi.encodeCall(TestTransmitter.registerRoot, (root));
+        bytes memory signatures = _withPolicyContext(
+            _signFor(safe, _signers(), address(transmitter), 0, data, Enum.Operation.Call), hex"c0ffee"
+        );
+        _expectRegistration(address(transmitter), root, data, signatures);
+        assertTrue(_execWith(safe, address(transmitter), 0, data, Enum.Operation.Call, signatures));
+    }
+
     /// @dev One publication serves every Safe on the guard. Each Safe registers with its own execution.
     function test_registerRoot_publicationSharedAcrossSafes() public {
         Safe second = _newEoaSafe();
@@ -182,16 +198,10 @@ contract LeafPublicationTest is GuardTestBase {
     function test_registerRoot_unrelatedTargetChecked() public {
         RootCollider collider = new RootCollider();
         bytes32 root = guard.publishLeaves(MerkleReference.executionLeaves(2));
-        assertTrue(
-            _exec(
-                safe,
-                _signers(),
-                address(collider),
-                0,
-                abi.encodeCall(RootCollider.registerRoot, (root)),
-                Enum.Operation.Call
-            )
-        );
+        bytes memory data = abi.encodeCall(RootCollider.registerRoot, (root));
+        bytes memory signed = _signFor(safe, _signers(), address(collider), 0, data, Enum.Operation.Call);
+        _expectRegistration(address(collider), root, data, signed);
+        assertTrue(_execWith(safe, address(collider), 0, data, Enum.Operation.Call, signed));
         assertEq(collider.calls(), 1);
 
         bytes memory unpublished = abi.encodeCall(RootCollider.registerRoot, (bytes32(0)));
@@ -220,10 +230,13 @@ contract LeafPublicationTest is GuardTestBase {
         );
     }
 
-    function _slice(bytes memory data, uint256 start) internal pure returns (bytes memory out) {
-        out = new bytes(data.length - start);
-        for (uint256 i = 0; i < out.length; ++i) {
-            out[i] = data[start + i];
-        }
+    /// @dev Expects the guard's record of `safe`'s next transaction.
+    function _expectRegistration(address target, bytes32 root, bytes memory data, bytes memory signatures) internal {
+        SafeTx memory safeTx;
+        safeTx.to = target;
+        safeTx.data = data;
+        safeTx.nonce = safe.nonce();
+        vm.expectEmit(true, true, false, true, address(guard));
+        emit ICrossecuteGuard.RootRegistrationPublished(address(safe), root, SignedSafeTx(safeTx, signatures));
     }
 }

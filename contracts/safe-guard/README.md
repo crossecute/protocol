@@ -146,10 +146,10 @@ signatures are two EOA signatures (130 bytes) plus a policy extension of the giv
 
 | Extension bytes | Staging and cleanup |
 | ---: | ---: |
-| 0 | 16,263 gas |
-| 1,024 | 31,526 gas |
-| 10,240 | 168,827 gas |
-| 102,400 | 1,471,173 gas |
+| 0 | 16,211 gas |
+| 1,024 | 31,473 gas |
+| 10,240 | 168,738 gas |
+| 102,400 | 1,470,724 gas |
 
 The calldata is not staged, but the guard copies it into memory to build the `SafeTx` and
 hashes it for the execution lock and staged record. With the same two signatures and a
@@ -157,9 +157,9 @@ hashes it for the execution lock and staged record. With the same two signatures
 
 | Payload bytes | Staging and cleanup |
 | ---: | ---: |
-| 1,024 | 16,723 gas |
-| 10,240 | 21,118 gas |
-| 102,400 | 64,973 gas |
+| 1,024 | 16,669 gas |
+| 10,240 | 21,047 gas |
+| 102,400 | 64,721 gas |
 
 A `bootstrap` takes the same staging and cleanup path. There is no byte cap, so the submitter pays this cost and a blob too large for the block
 limit cannot be executed.
@@ -207,7 +207,7 @@ inherited policy check requires both to be zero, so they always read as zero.
 | Owner signatures | 650 bytes | 325 bytes | 975 bytes |
 | Slots written | 34 | 24 | 58 |
 | `getApproval` return, ABI-encoded | 1,280 bytes | 960 bytes | 2,240 bytes |
-| Measured cache cost | 687,294 gas | 465,531 gas | 1,152,825 gas |
+| Measured cache cost | 687,270 gas | 465,507 gas | 1,152,777 gas |
 | At 1 gwei and $2,000/ETH | $1.37 | $0.93 | $2.31 |
 
 The measured cost includes the storage writes, message hashing and the per-Safe execution
@@ -224,16 +224,17 @@ included: 62 slots for both records, about 130,200 gas onchain at 2,100 per cold
 
 ### Leaf publication
 
-`test/LeafPublicationGas.t.sol` measures `publishLeaves` execution for 448-byte execution leaves.
+`test/LeafPublicationGas.t.sol` measures `publishLeaves` execution, including the events that
+carry each leaf, for 448-byte execution leaves.
 The figures exclude the transaction's intrinsic and calldata cost, which grows by 512 bytes of
 calldata per leaf of this size (the leaf, its offset and its length):
 
 | Leaves | Publication |
 | ---: | ---: |
-| 1 | 56,406 gas |
-| 3 | 69,455 gas |
-| 16 | 151,565 gas |
-| 256 | 1,806,720 gas |
+| 1 | 60,991 gas |
+| 3 | 83,198 gas |
+| 16 | 224,836 gas |
+| 256 | 2,978,969 gas |
 
 ```bash
 forge test --match-contract 'SendMessageGasTest|ApprovalGasTest|LeafPublicationGasTest' -vv

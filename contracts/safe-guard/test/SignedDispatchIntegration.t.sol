@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.30;
 import {GuardTestBase} from "./GuardTestBase.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {Safe} from "safe-smart-account/Safe.sol";
 import {Enum} from "safe-smart-account/libraries/Enum.sol";
 import {SafePolicyGuardBase} from "policy-engine/SafePolicyGuardBase.sol";
-import {SafeTx} from "../src/ICrossecuteGuard.sol";
+import {ICrossecuteGuard, SafeTx, SignedSafeTx} from "../src/ICrossecuteGuard.sol";
 import {SafeHashes} from "../src/SafeHashes.sol";
 import {SafeBatchExecutor, ISafeExec} from "../src/SafeBatchExecutor.sol";
 import {AuthorityUpdate} from "../src/authority/AuthorityUpdateTypes.sol";
@@ -666,6 +667,44 @@ contract SignedDispatchIntegrationTest is GuardTestBase {
         st.relayLeaf{value: st.quoteLeaf(e, b, proof)}(e, b, proof);
         _deliverMessage(ARBITRUM, mailbox.sentLength() - 1);
         assertEq(effect.hits(), 2);
+    }
+
+    /// @notice Relay a leaf rebuilt from the guard's logs, with no source transaction input.
+    function test_relayLeafRecoveredFromGuardLogs() public {
+        _create();
+        _bootstrap(BASE);
+        ExecutionLeaf memory leaf = _leaf(BASE, 0);
+        bytes[] memory leaves = new bytes[](1);
+        leaves[0] =
+            abi.encode(leaf.destination, leaf.nonce, leaf.validAfter, leaf.deadline, leaf.calls, leaf.attributes);
+        vm.recordLogs();
+        bytes32 root = guard.publishLeaves(leaves);
+        _execute(_evidence(address(st), abi.encodeCall(ISignedTransmitter.registerRoot, (root)), safe.nonce()));
+        (SafeTxEvidence memory e, ExecutionLeaf memory recovered) = _recoverDispatch(vm.getRecordedLogs(), root);
+        bytes32[] memory proof = new bytes32[](0);
+        // forge-lint: disable-next-line(arbitrary-send-eth) the fixture-created transmitter and exact quoted fee
+        st.relayLeaf{value: st.quoteLeaf(e, recovered, proof)}(e, recovered, proof);
+        _deliverMessage(BASE, mailbox.sentLength() - 1);
+        assertEq(effect.hits(), 1);
+    }
+
+    /// @notice Rebuild a one-leaf dispatch under `root` from the guard's two publication events.
+    function _recoverDispatch(Vm.Log[] memory logs, bytes32 root)
+        internal
+        view
+        returns (SafeTxEvidence memory e, ExecutionLeaf memory leaf)
+    {
+        for (uint256 i = 0; i < logs.length; ++i) {
+            if (logs[i].emitter != address(guard)) continue;
+            bytes32 topic = logs[i].topics[0];
+            if (topic == ICrossecuteGuard.LeafPublished.selector && logs[i].topics[1] == root) {
+                (, bytes memory fields) = abi.decode(logs[i].data, (uint256, bytes));
+                (leaf.destination, leaf.nonce, leaf.validAfter, leaf.deadline, leaf.calls, leaf.attributes) =
+                    abi.decode(fields, (bytes, uint256, uint256, uint256, bytes, bytes[]));
+            } else if (topic == ICrossecuteGuard.RootRegistrationPublished.selector && logs[i].topics[2] == root) {
+                e.signedSafeTx = abi.decode(logs[i].data, (SignedSafeTx));
+            }
+        }
     }
 
     /// @notice Convert separately signed evidence into an atomic source-batch entry.

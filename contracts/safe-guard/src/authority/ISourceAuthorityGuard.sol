@@ -38,6 +38,10 @@ interface ISourceAuthorityGuard {
     /// @notice Full portable submission verified during source execution, for relay and archival.
     event AuthorityPublished(address indexed sourceSafe, bytes32 indexed updateHead, bytes submission);
 
+    /// @notice The graph a Safe activated with, as `abi.encode(AuthorityGraph)`, for archival.
+    ///         Receivers never accept an activation, so it has no `AuthorityPublished`.
+    event AuthorityActivated(address indexed sourceSafe, bytes32 indexed updateHead, bytes graph);
+
     /// @notice Hash of the exact published submission, or zero if no update was published.
     function publishedAuthority(address sourceSafe, bytes32 updateHead) external view returns (bytes32);
 
