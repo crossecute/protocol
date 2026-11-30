@@ -5,7 +5,7 @@ import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProo
 import {Vm} from "forge-std/Vm.sol";
 import {Safe} from "safe-smart-account/Safe.sol";
 import {Enum} from "safe-smart-account/libraries/Enum.sol";
-import {ICrossecuteGuard} from "../src/ICrossecuteGuard.sol";
+import {ICrossecuteGuard, SafeTx, SignedSafeTx} from "../src/ICrossecuteGuard.sol";
 import {Batch} from "./Batch.sol";
 import {GuardTestBase} from "./GuardTestBase.sol";
 import {RootCollider, TestTransmitter} from "./TestTransmitter.sol";
@@ -167,6 +167,17 @@ contract LeafPublicationTest is GuardTestBase {
         assertFalse(transmitter.stagedDuringRegistration());
     }
 
+    /// @dev The recorded blob is the hook's argument, policy extension included.
+    function test_registerRoot_publishesSignedRegistration() public {
+        bytes32 root = guard.publishLeaves(MerkleReference.executionLeaves(3));
+        bytes memory data = abi.encodeCall(TestTransmitter.registerRoot, (root));
+        bytes memory signatures = _withPolicyContext(
+            _signFor(safe, _signers(), address(transmitter), 0, data, Enum.Operation.Call), hex"c0ffee"
+        );
+        _expectRegistration(address(transmitter), root, data, signatures);
+        assertTrue(_execWith(safe, address(transmitter), 0, data, Enum.Operation.Call, signatures));
+    }
+
     /// @dev One publication serves every Safe on the guard. Each Safe registers with its own execution.
     function test_registerRoot_publicationSharedAcrossSafes() public {
         Safe second = _newEoaSafe();
@@ -187,16 +198,10 @@ contract LeafPublicationTest is GuardTestBase {
     function test_registerRoot_unrelatedTargetChecked() public {
         RootCollider collider = new RootCollider();
         bytes32 root = guard.publishLeaves(MerkleReference.executionLeaves(2));
-        assertTrue(
-            _exec(
-                safe,
-                _signers(),
-                address(collider),
-                0,
-                abi.encodeCall(RootCollider.registerRoot, (root)),
-                Enum.Operation.Call
-            )
-        );
+        bytes memory data = abi.encodeCall(RootCollider.registerRoot, (root));
+        bytes memory signed = _signFor(safe, _signers(), address(collider), 0, data, Enum.Operation.Call);
+        _expectRegistration(address(collider), root, data, signed);
+        assertTrue(_execWith(safe, address(collider), 0, data, Enum.Operation.Call, signed));
         assertEq(collider.calls(), 1);
 
         bytes memory unpublished = abi.encodeCall(RootCollider.registerRoot, (bytes32(0)));
@@ -223,5 +228,15 @@ contract LeafPublicationTest is GuardTestBase {
                 Enum.Operation.Call
             )
         );
+    }
+
+    /// @dev Expects the guard's record of `safe`'s next transaction.
+    function _expectRegistration(address target, bytes32 root, bytes memory data, bytes memory signatures) internal {
+        SafeTx memory safeTx;
+        safeTx.to = target;
+        safeTx.data = data;
+        safeTx.nonce = safe.nonce();
+        vm.expectEmit(true, true, false, true, address(guard));
+        emit ICrossecuteGuard.RootRegistrationPublished(address(safe), root, SignedSafeTx(safeTx, signatures));
     }
 }

@@ -183,10 +183,12 @@ contract CrossecuteGuard is SafePolicyGuardBase, ICrossecuteGuard, SourceAuthori
 
         bytes4 selector = _decodeSelector(data);
         if (selector == ISignedTransmitter.registerRoot.selector) {
-            // Nothing is staged: a relayer supplies the registration's signatures. The root is
+            // Nothing is staged: the event carries the signatures a relayer supplies. The root is
             // decoded as the transmitter's ABI decoder reads it, ignoring trailing bytes.
             bytes32 root = abi.decode(data[4:], (bytes32));
             require($published[root], RootNotPublished(root));
+            // forge-lint: disable-next-line(reentrancy-events) the earlier calls are staticcalls to the caller
+            emit RootRegistrationPublished(msg.sender, root, SignedSafeTx(safeTx, signatures));
             return;
         }
         bool staged = _isStaged(selector);

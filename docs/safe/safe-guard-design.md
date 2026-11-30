@@ -41,8 +41,9 @@ These are settled. The sections below describe each in full.
   staged record. The complete signature blob is staged, with no size cap. Unsigned protocol
   transmitters use the same bootstrap selector and leave the record for the post-hook to clear.
 - **Leaf publication.** Anyone can publish a Merkle tree's ordered, encoded leaves to the guard,
-  which records the root and emits one event per leaf carrying its bytes. The owner pre-hook checks publication
-  when `registerRoot(bytes32)` is the top-level Safe call. It stages nothing for registration.
+  which records the root and emits one event per leaf carrying its bytes. When
+  `registerRoot(bytes32)` is the top-level Safe call, the owner pre-hook checks publication and
+  emits the signed registration. It stages nothing for registration.
 - **Consumption.** `consume(address safe)` is callable only by the signed target, once. The
   transmitter does not compare calldata or value with the record; the direct call from the Safe
   delivers what the owners signed.
@@ -194,9 +195,15 @@ whole Safe execution, so the nonce does not advance and the same signatures can 
 publication. The guard applies this check to every target with that top-level selector.
 The inherited policy governs batched calls.
 
-**Nothing is staged.** The guard keeps no record of a registration's signatures. They are in the
-source `execTransaction` calldata, and whoever relays a leaf through the transmitter or submits
-it to the receiver supplies them from there.
+**Nothing is staged.** The guard stores no record of a registration's signatures. After the
+publication check it emits `RootRegistrationPublished(safe, root, signedSafeTx)` with the signed
+transaction and the hook's signature blob byte for byte, and whoever relays a leaf through the
+transmitter or submits it to the receiver can take the registration from this event. The blob
+is what Safe accepted for execution, so it can hold entries a receiver rejects, such as `v = 1`.
+Nested approvals are not in the event: `relayLeaf` collects them from the guard, and a direct
+submitter reads them with `getApproval`. Any address can run the hook for itself, so the event
+alone authorizes nothing. The transmitter and receiver check the signed target and verify the
+signatures.
 
 The signed transmitter in #108 checks its owner Safe's installed guard for publication when
 `registerRoot` executes, including when the call is inside a batch. Provider leaf relays use
