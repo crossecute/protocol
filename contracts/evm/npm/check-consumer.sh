@@ -4,6 +4,7 @@
 # Run from contracts/evm.
 set -euo pipefail
 
+license="$PWD/../../LICENSE"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -16,6 +17,7 @@ npm init -y >/dev/null
 # forge reads foundry.lock through git and warns outside a repository.
 git init -q
 npm install --no-audit --no-fund --loglevel=error "./$tarball" "@openzeppelin/contracts@$oz" "@openzeppelin/contracts-upgradeable@$oz"
+cmp "$license" node_modules/@crossecute/protocol/LICENSE
 
 node --input-type=module <<'JS'
 import assert from "node:assert/strict";
