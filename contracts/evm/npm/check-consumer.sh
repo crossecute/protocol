@@ -54,7 +54,7 @@ for (const [abi, type, names] of [
   [ISignedTransmitterAbi, "error", ["RootNotRegistered", "LeafAlreadyRelayed", "InsufficientPayment", "NoSignedAuthority"]],
   [ISignedReceiverAbi, "event", ["LeafExecuted", "MessageExecuted"]],
   [ISignedReceiverAbi, "error", ["NonceNotNext", "ConflictingLeaf", "UnknownWire"]],
-  [ISourceAuthorityGuardAbi, "event", ["AuthorityPublished", "AuthorityUpdateExecuted"]],
+  [ISourceAuthorityGuardAbi, "event", ["AuthorityActivated", "AuthorityPublished", "AuthorityUpdateExecuted"]],
   [ISourceAuthorityGuardAbi, "error", ["NotActivated", "PositionNotExecuted", "AuthorityHashMismatch"]],
 ]) {
   for (const name of names) assert(has(abi, type, name), `Missing ${type} ${name}`);

@@ -196,7 +196,10 @@ abstract contract SourceAuthorityGuard is ISourceAuthorityGuard {
         selected.authorityHash = recognized.update.newAuthorityHash;
         $heads[safe][updateHash] = AuthorityUpdateEncoding.recordHash(newGraph.nodes[0].record);
         _tstoreLive(safe, updateHash, recognized.kind, newGraph.nodes[0].record);
-        if (recognized.kind != ReceiverAuthority.UpdateKind.Activation) {
+        if (recognized.kind == ReceiverAuthority.UpdateKind.Activation) {
+            // forge-lint: disable-next-line(reentrancy-events) preceding calls are linked verification and static Safe reads
+            emit AuthorityActivated(safe, updateHash, abi.encode(newGraph));
+        } else {
             bytes memory submission = abi.encode(evidence, newGraph, childUpdates);
             publishedAuthority[safe][updateHash] = keccak256(submission);
             // forge-lint: disable-next-line(reentrancy-events) preceding calls are linked verification and static Safe reads

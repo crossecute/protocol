@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity =0.8.30;
 
+import {Vm} from "forge-std/Vm.sol";
 import {SafePolicyGuardBase} from "policy-engine/SafePolicyGuardBase.sol";
 import {ISafeTransactionGuard} from "policy-engine/interfaces/ISafeTransactionGuard.sol";
 import {ISafeModuleGuard} from "policy-engine/interfaces/ISafeModuleGuard.sol";
@@ -258,6 +259,23 @@ contract SourceAuthorityTest is SourceAuthorityBase {
         _execStaged(
             safe, address(guard), data, Enum.Operation.Call, graph, new ChildUpdate[](0), signatures, signatures
         );
+    }
+
+    function testOnlyActivationEmitsTheGraph() public {
+        AuthorityGraph memory graph = _graph(_record(safe));
+        bytes memory data = abi.encodeCall(ISourceAuthorityGuard.activate, (_hash(graph)));
+        bytes32 txHash = _txHash(safe, address(guard), 0, data, Enum.Operation.Call);
+        vm.expectEmit(true, true, false, true, address(guard));
+        emit ISourceAuthorityGuard.AuthorityActivated(address(safe), txHash, abi.encode(graph));
+        _activate(safe, graph, _ab());
+
+        vm.recordLogs();
+        _select(safe, graph, _ab());
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        assertTrue(_head(safe) != txHash);
+        for (uint256 i = 0; i < logs.length; ++i) {
+            assertTrue(logs[i].topics[0] != ISourceAuthorityGuard.AuthorityActivated.selector);
+        }
     }
 
     function testActivationRequiresStagedGraph() public {
