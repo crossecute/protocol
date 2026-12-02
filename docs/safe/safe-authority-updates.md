@@ -14,7 +14,7 @@ source-call recognition is one library shared by both. Signed receivers seed the
 from bootstrap, accept direct linked updates and verify application dispatch against the
 selected graph. Quote and bootstrap check the supplied witness against the source guard.
 Provider authority relay/quote adapters and exact authenticated provider retries are implemented.
-Offline [archive and retrieval tooling](../../tools/authority-archive/README.md) preserves graph witnesses and exact submissions.
+The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores a guard's logs, which carry each activation graph and exact submission, and retrieves witnesses and catch-up evidence from them, offline if needed.
 SDK execution tooling, archive-service operation and deployment validation remain. No deployment is claimed. The
 [verification plan](../planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work)
 lists what remains.
@@ -164,12 +164,19 @@ Activation publishes no relayable submission. It emits
 `AuthorityActivated(sourceSafe, updateHead, graph)`, where `graph` is
 `abi.encode(AuthorityGraph)`, because the source stores only the graph's hash. The event adds
 about 6,900 gas once for a three-owner, single-Safe graph and grows with the graph. Publication,
-the activation event and all their writes revert if source execution fails. The
-[archive utility](../../tools/authority-archive/README.md) imports full graphs and exact
-submissions against source hashes, retrieves selected witnesses and ordered catch-up chains,
-and rejects missing or corrupt evidence. Operators provide finalized inputs, independent
-backups and restoration checks. The utility does not run an indexer or replace on-chain
-signature verification.
+the activation event and all their writes revert if source execution fails. The SDK's
+[evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores the guard's logs up to the source
+chain's finalized block, so it holds each activation graph and exact submission.
+`crossecute archive verify` checks that every executed update links back to an activation graph
+and, with a source RPC configured, that each publication hashes to `publishedAuthority`.
+`archive witness` and `archive catch-up` retrieve a selected witness and the ordered
+successors from a receiver's head, from the archive alone with `--offline`
+([details](https://github.com/crossecute/sdk/blob/main/docs/usage.md#retrieve-without-the-source-chain)), and fail on missing or corrupt evidence.
+The archive holds only submissions whose source transaction executed, so one that has
+not executed is kept with `saveAuthoritySubmission`
+([details](https://github.com/crossecute/sdk/blob/main/docs/usage.md#save-a-submission-before-sending)). `archive sync` makes one pass and exits,
+so operators schedule it, keep independent backups and test restoration. The archive does
+not replace on-chain signature verification.
 
 Anyone may call `relayAuthority(recipient, submission, attributes)` on a signed
 transmitter. `quoteAuthority` takes the same arguments. Both hash the carried SafeTx in

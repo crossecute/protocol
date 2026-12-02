@@ -1944,7 +1944,6 @@ None of these define functions that other code calls. Helper functions inside a 
 | `contracts/safe-guard/script/lint.py` | Runs Forge lint with canonical import paths across the two Foundry projects. | Run from the command line. |
 | `docs/vectors/check-safe-authority-updates-109.py` | Generates and checks offline Safe hash vectors, receiver vectors and semantic cases for the authority updates. | Run from the command line. |
 | `docs/benchmarks/authority-109/run.py`, `measure-updates.py` | Run the isolated baseline benchmark offline and measure current authority operations. | Run from the command line. |
-| `tools/authority-archive/archive.py` (`put-graph`, `get-graph`, `put-submission`, `get-chain`) | Offline, content-checked archive of authority graphs and published submissions, never sending transactions. | Run from the command line; `test_archive.py` tests it. |
 
 
 # Part 3: SDK (`crossecute/sdk`)
