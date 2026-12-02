@@ -494,21 +494,21 @@ and [provider size and fee checks](../../../docs/benchmarks/safe-signed-dispatch
 
 `DeploySafeGuard.s.sol` simulated the guard deployment on Ethereum on 2026-12-02 with Forge 1.8.1,
 Solidity 0.8.30, via-IR and Cancun, from `contracts/safe-guard` at commit
-`a52de58fc47fc68347ccd477d149749ddbe05e08`. Nothing was broadcast. Two public RPCs gave the
+`9834d3069ad2a605391d139c1b27f0d3a2aee5eb`. Nothing was broadcast. Two public RPCs gave the
 same results. The block numbers are the ones read at the start of each RPC's checks.
 
 | RPC | Chain id | Block | Block hash |
 | --- | ---: | ---: | --- |
-| `https://ethereum-rpc.publicnode.com` | 1 | 26,543,924 | `0x777560ddee2333e7da1f04bfec93a419968a50470a53d36852fde568b636c7e9` |
-| `https://eth.drpc.org` | 1 | 26,543,926 | `0x070ff87c64cc0ae558df86ded991de0dafaeb948eef452027ccacb1293dbc60d` |
+| `https://ethereum-rpc.publicnode.com` | 1 | 26,543,993 | `0x0687b9c6fd3bad78100b9eb8823dd3f7a69e628dc8a7b415f25487d6d48397e9` |
+| `https://eth.drpc.org` | 1 | 26,543,994 | `0xb07ba527fb5473e2f25a8c3a0c5a6fe94820b467aed82ef48baf611640aca5bf` |
 
 | Check | Result |
 | --- | --- |
-| Predicted guard | `0x387a1551f6a7fB45E2f23Ed17C398f877Ad3Fb9a`, equal to `address` in `safe-guard.toml` |
+| Predicted guard | `0x7777Cb36bA09E5BC965110B8Ed7eFAbd5BA7D777` from the `salt` in `safe-guard.toml` through Arachnid's factory, equal to `address` |
 | Predicted `AllowPolicy` | `0xd79FaCdac160070dcbc127C81fF0e286c6531513`, equal to `allow_policy.address` |
 | Code at both addresses | none yet (`cast codesize` 0), as expected before the first deployment |
 | Safe 1.5.0 runtime hashes | the five code hashes in `safe-guard.toml` (MultiSendCallOnly, SignMessageLib, Safe, SafeL2, fallback handler) match on both RPCs |
-| Simulation | completes on both RPCs, 15,139,488 gas estimated for the guard, `AllowPolicy` and any missing linked libraries |
+| Simulation | completes on both RPCs, 15,140,018 gas estimated for the guard, `AllowPolicy` and any missing linked libraries |
 
 After the deployment, `DeploySafeGuard.s.sol --sig 'verify()'` still has to run on Ethereum.
 
