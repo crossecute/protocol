@@ -34,6 +34,7 @@ function checkReceiverAuthorityDeployment() view {
 }
 
 function checkReceiverAuthorityDeployment(address guard, address multiSendCallOnly) view {
+    receiverAuthorityPins(guard, multiSendCallOnly);
     if (guard == address(0)) return;
     string memory release = ChainConfig.read(string.concat(ChainConfig.defaultDir(), "/safe-guard.toml"));
     check(guard == VM.parseTomlAddress(release, ".address"), "receiver guard pin is the release guard");

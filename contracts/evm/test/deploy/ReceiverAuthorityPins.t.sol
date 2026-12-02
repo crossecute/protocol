@@ -63,6 +63,14 @@ contract ReceiverAuthorityPinsTest is Test {
         this.checkPins(address(0), address(0));
     }
 
+    function test_partialPinPairIsRejectedBeforeTheReleaseCheck() public {
+        (address guard, address multiSend) = _release();
+        vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "both receiver authority pins are set or unset"));
+        this.checkPins(address(0), multiSend);
+        vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "both receiver authority pins are set or unset"));
+        this.checkPins(guard, address(0));
+    }
+
     function test_guardPinOtherThanTheReleaseIsRejected() public {
         (address guard, address multiSend) = _release();
         vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "receiver guard pin is the release guard"));
