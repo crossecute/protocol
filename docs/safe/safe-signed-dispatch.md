@@ -29,13 +29,14 @@ to prepare the Safe, then activate its authority before bootstrapping a receiver
 
 A signed destination verifies against the authority recorded by its receiver. Receiver
 verification uses the source guard and MultiSendCallOnly addresses as immutable pins. The
-current deployment scripts also check for guard code on the destination chain before
-deploying a signed receiver.
+deployment scripts check that the pins are the release addresses in `safe-guard.toml`, the same
+on every chain. They require no guard code on the destination chain, since the guard has code
+only where a Safe signs.
 
 The [Fraxtal check](https://github.com/crossecute/protocol/issues/169) found no canonical
 Safe 1.5.0 release at the pinned addresses. A Fraxtal Safe therefore cannot serve as a signed
 home with those pins. The receiver protocol can verify signed operations on Fraxtal from a
-supported home, subject to the deployment script check above and provider route validation.
+supported home, subject to provider route validation.
 
 ## Authority-update integration (#109)
 
