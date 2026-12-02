@@ -86,8 +86,9 @@ derives from it.
 
 **Step 2, per provider:**
 
-For signed deployments, complete the [source guard deployment](#source-guard-for-signed-mode)
-and set the [receiver pins](#signed-receiver-implementations) before running the provider script.
+For signed deployments, set the [receiver pins](#signed-receiver-implementations) to the release
+addresses before running the provider script. The [source guard](#source-guard-for-signed-mode) is
+deployed only on the chains where a Safe signs, so a receiver's chain can have no guard code.
 
 ```
 forge script script/Deploy<Provider>.s.sol --rpc-url <rpc> --broadcast --sender <deployer>
@@ -120,7 +121,9 @@ it has one address on every parity chain.
 
 ### Source guard for signed mode
 
-The Safe's signed home chain runs `CrossecuteGuard` and the canonical Safe 1.5.0 contracts.
+The Safe's signed home chain runs `CrossecuteGuard` and the canonical Safe 1.5.0 contracts. The
+guard and its archive launch on Ethereum only; a Safe on another chain needs the guard installed
+there and its own `archive sync` config before it uses signed mode.
 [`safe-guard.toml`](safe-guard.toml) records the release address and the CREATE2 salt that places
 the guard there, all five canonical Safe 1.5.0 addresses and runtime hashes, and the shared `AllowPolicy` that Safes map their allowed calls to. Each Safe has zero policy configuration delay and no expiry
 by default. A Safe can choose its own timing at the shared address. See

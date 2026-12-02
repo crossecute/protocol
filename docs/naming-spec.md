@@ -2,7 +2,7 @@
 
 The naming rules for `crossecute/protocol` and the `crossecute/sdk` that tracks it, followed by a file-by-file reference of the code. Each file has one sentence on what it is. Each function that another file calls, or that a user can call, has a row saying what it does, who calls it, and whether a user calls it. New functions follow the rules below, and a rename that breaks a rule is a bug in the rename.
 
-Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK as of `@crossecute/sdk` 0.7.1. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
+Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK as of `@crossecute/sdk` 0.7.2. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
 
 ## How to read the tables
 
@@ -2127,10 +2127,10 @@ The evidence archive store: immutable, digest-checked files of one guard's logs 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `EvidenceArchive.create(directory, scope)`<br>_exported static_ | Opens the archive of a scope, writing its manifest first when the directory has none (an existing manifest must be byte-identical). | archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
-| `EvidenceArchive.open(directory, {chainId, guard})`<br>_exported static_ | Reads and checks every file of an existing archive, whose segments must be contiguous and in chain order, and throws when there is none. | archive.EvidenceArchive.create, archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.verifyFromConfig; also tests | Yes (SDK API, through the class) |
-| `EvidenceArchive.segments`<br>_exported getter_ | The archived segments in block order. | archiveSource.requireChainAgrees, archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
-| `EvidenceArchive.cursor`<br>_exported getter_ | The last archived block, or undefined while the archive holds none. | archive.EvidenceArchive.nextBlock, archiveSource.archivedRpc, archiveSource.archiveReads, archiveSource.guardEvents, archiveSource.OfflineEvidenceSource.constructor, archiveSource.verifyEvidenceArchive, archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
-| `EvidenceArchive.nextBlock`<br>_exported getter_ | The block the next segment must start at: one past the cursor, or the scope's first block. | archive.EvidenceArchive.add, archive.EvidenceArchive.append, archiveSync.syncEvidenceArchive | Yes (SDK API, through the class) |
+| `EvidenceArchive.open(directory, {chainId, guard})`<br>_exported static_ | Reads and checks every file of an existing archive, whose segments must be contiguous and in chain order, and throws when there is none. | archive.EvidenceArchive.create, archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.statusFromConfig, archiveConfig.verifyFromConfig; also tests | Yes (SDK API, through the class) |
+| `EvidenceArchive.segments`<br>_exported getter_ | The archived segments in block order. | archiveConfig.statusFromConfig, archiveSource.requireChainAgrees, archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
+| `EvidenceArchive.cursor`<br>_exported getter_ | The last archived block, or undefined while the archive holds none. | archive.EvidenceArchive.nextBlock, archiveConfig.statusFromConfig, archiveSource.archivedRpc, archiveSource.archiveReads, archiveSource.guardEvents, archiveSource.OfflineEvidenceSource.constructor, archiveSource.verifyEvidenceArchive, archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
+| `EvidenceArchive.nextBlock`<br>_exported getter_ | The block the next segment must start at: one past the cursor, or the scope's first block. | archive.EvidenceArchive.add, archive.EvidenceArchive.append, archiveConfig.statusFromConfig, archiveSync.syncEvidenceArchive | Yes (SDK API, through the class) |
 | `EvidenceArchive.append(segment)`<br>_exported_ | Parses the segment as it will be written, then writes it whole and flushed; the cursor advances only once the file exists. | archiveSync.syncEvidenceArchive; also tests | Yes (SDK API, through the class) |
 | `EvidenceArchive.logs(fromBlock, toBlock)`<br>_exported_ | The archived logs of an inclusive block range, in chain order. | archiveSource.archivedLogs, archiveSource.archiveReads, archiveSource.guardEvents, archiveSource.verifyEvidenceArchive; also tests | Yes (SDK API, through the class) |
 | `EvidenceArchive.approval(childSafe, messageHash, atOrBefore)`<br>_exported_ | The newest approval of a message hash by a child Safe that was captured at or before a block. | archiveSource.archivedApproval; also tests | Yes (SDK API, through the class) |
@@ -2140,13 +2140,14 @@ Private helpers: `scopeDirectory`, `manifestBody`, `segmentBody`, `parseSegment`
 
 #### `ts/src/archiveConfig.ts`
 
-Reads the config of `crossecute archive` and runs its commands: sync, verify, and the witness, catch-up and leaf retrievals.
+Reads the config of `crossecute archive` and runs its commands: sync, verify, status, and the witness, catch-up and leaf retrievals.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `parseArchiveConfig(value)`<br>_exported_ | Strictly reads the config: directory, chain id, guard, `guardFromBlock`, the name of the RPC variable and the optional `segmentBlocks` and `logRange`. | archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.syncFromConfig, archiveConfig.verifyFromConfig, cli.archive | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseArchiveConfig(value)`<br>_exported_ | Strictly reads the config: directory, chain id, guard, `guardFromBlock`, the name of the RPC variable and the optional `segmentBlocks` and `logRange`. | archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.statusFromConfig, archiveConfig.syncFromConfig, archiveConfig.verifyFromConfig, cli.archive | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `syncFromConfig(value, rpcFor, {log})`<br>_exported_ | Archives the guard's finalized history from the archive's cursor onward through `syncEvidenceArchive` and logs where it stopped. | cli.archive | Yes, `crossecute archive sync` (also SDK API: `import` from `@crossecute/sdk`) |
 | `verifyFromConfig(value, rpcFor, {log})`<br>_exported_ | Opens the archive, runs `verifyEvidenceArchive` and logs its warnings and counts; it compares with the chain only when `rpcFor` is given, which the command does when the config's RPC variable is set. It is a reverting check not named `require*`. | cli.archive; also tests | Yes, `crossecute archive verify` (also SDK API: `import` from `@crossecute/sdk`) |
+| `statusFromConfig(value, rpcFor, {maxLag})`<br>_exported_ | Opens the archive, which checks every file as `verifyFromConfig` does, and returns its chain id, guard, first block, cursor and segment count; with `rpcFor` it adds the chain's finalized block and the lag in blocks behind it, and writes nothing. Throws when the lag exceeds `maxLag`, and when `maxLag` is given without `rpcFor`. | cli.archive; also tests | Yes, `crossecute archive status` (also SDK API: `import` from `@crossecute/sdk`) |
 | `witnessFromConfig(value, safe, rpcFor, {offline})`<br>_exported_ | A Safe's selected authority graph (encoded) with its selection, recovered from the archive and checked against the chain's finalized block, or against the archive alone when offline; throws when the Safe has no selected authority. | cli.archive; also tests | Yes, `crossecute archive witness` (also SDK API: `import` from `@crossecute/sdk`) |
 | `catchUpFromConfig(value, safe, fromHead, toHead, rpcFor, {offline})`<br>_exported_ | The published successors from a receiver's head to the Safe's selected head (or `toHead`), with the `submitAuthorityBatch` calldata that delivers them, absent when there are none. | cli.archive; also tests | Yes, `crossecute archive catch-up` (also SDK API: `import` from `@crossecute/sdk`) |
 | `leafFromConfig(value, {transmitter, root, leafHash, receiverRpcEnv, receiver}, rpcFor, {offline})`<br>_exported_ | One leaf's `relayLeaf` and `submitLeaf` calldata, recovered with its proof and registration and checked against the graph the receiver selects. Offline it reads only the receiver and returns only the `submitLeaf` calldata. | cli.archive; also tests | Yes, `crossecute archive leaf` (also SDK API: `import` from `@crossecute/sdk`) |
@@ -2177,6 +2178,7 @@ Copies a guard's finalized history, with the approvals its registrations can use
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `syncEvidenceArchive({…})`<br>_exported_ | One pass from the archive's cursor to the finalized block: checks the RPC's chain, the guard's code and the last archived block's hash, then writes one segment per `segmentBlocks` blocks, each only after everything it holds was read, so it is safe to repeat. | archiveConfig.syncFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`; `crossecute archive sync` calls it) |
+| `finalizedBlock(rpc, chainId)`<br>_exported_ | The chain's finalized block number, after checking that the RPC serves `chainId`; throws otherwise. | archiveConfig.archivedSource, archiveConfig.statusFromConfig, archiveSync.syncEvidenceArchive | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `guardLogs`, `registrationApprovals`.
 
@@ -2249,14 +2251,14 @@ Private helpers: `leafEntry`, `signedTxToJSON`, `signedTxFromJSON`.
 
 #### `ts/src/cli.ts`
 
-The `crossecute` command-line entry point: checks unsigned-mode plans, proposes, confirms and exports signed-queue transactions, scaffolds Forge Attest proposals, and syncs, verifies and reads an evidence archive.
+The `crossecute` command-line entry point: checks unsigned-mode plans, proposes, confirms and exports signed-queue transactions, scaffolds Forge Attest proposals, and syncs, verifies, reports the progress of and reads an evidence archive.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `signedQueue(command, draftPath, owners)`<br>_local_ | Proposes, confirms or exports a signed bundle through Safe Queue; proposing and confirming take `--attest` with `--producer`, or `--no-attest`, and sign with a Ledger via `cast`. | cli.main | Yes, `crossecute signed-propose\|signed-confirm\|signed-export` |
 | `check(planPath, safeTxPath, expectedSafeTxHash)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli.main | Yes, `crossecute check` |
 | `scaffold(kind, configPath, directory)`<br>_local_ | Reads a scaffold config and writes the kind's input and claim (and, for `signed-send` and `register-root`, the unsigned bundle) through `scaffoldFromConfig`. | cli.main | Yes, `crossecute scaffold` |
-| `archive(action, [configPath, ...given])`<br>_local_ | Runs `sync` or `verify` on an archive config, or a `witness`, `catch-up` or `leaf` retrieval that prints JSON recovered from the archive and checked against the source chain. `--offline` (retrievals only) reads the archive alone and says so on stderr. None of them sends a transaction. | cli.main | Yes, `crossecute archive sync\|verify\|witness\|catch-up\|leaf` |
+| `archive(action, [configPath, ...given])`<br>_local_ | Runs `sync`, `verify` or `status` on an archive config, or a `witness`, `catch-up` or `leaf` retrieval that prints JSON recovered from the archive and checked against the source chain. `status` prints the archive's progress as JSON, and `--max-lag` makes it exit 1 when the archive is further behind. `--offline` (retrievals only) reads the archive alone and says so on stderr. None of them sends a transaction. | cli.main | Yes, `crossecute archive sync\|verify\|status\|witness\|catch-up\|leaf` |
 | `main([command, path, ...args])`<br>_local_ | Dispatches `check`, `scaffold`, `archive` and `signed-propose\|confirm\|export` from the command line. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
 
 Private helpers: `signWithLedger`, `readConfig`, `rpcFor`.
