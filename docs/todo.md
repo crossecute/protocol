@@ -101,8 +101,9 @@ and trust assumptions.
 - **Published leaves need an archive that runs.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
   and the guard tests check the same three-leaf publication vector. The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores the
   guard's `LeafPublished` logs, and `EvidenceSource.publication` and `crossecute archive leaf` recover
-  the ordered leaves from them and build proofs and delivery calldata. Where `archive sync` runs on a
-  schedule, and who keeps its backups, is undecided. See
+  the ordered leaves from them and build proofs and delivery calldata. We run one archive instance for
+  the Ethereum source guard from the SDK's `examples/archive-operator` template before any Safe
+  activates. Its schedule, its backups and a second independent copy remain to be set up. See
   [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication).
 - **`_ownerSignatures` coverage lives in the guard project.** Its child approval tests cover the
   policy-engine fork's signature helper. See the [guard dependency pins](../contracts/safe-guard/README.md#pins).
@@ -241,8 +242,8 @@ The signature-enabled transmitter and receiver
   each intended OFT lane still needs the [signed-route checks](../contracts/evm/deploy/CHECKS.md#signed-layerzero-oft-routes)
   for zero-amount compose compatibility, exact gas/fees, payload limits and receiver authority pins.
 - **Authority archive operation and live validation.** The SDK executes authority updates and
-  archives their evidence. Scheduling `archive sync`, hosting it, independent backups and live-provider
-  validation are tracked in the
+  archives their evidence. Scheduling `archive sync` for the Ethereum source guard, independent backups
+  and live-provider validation are tracked in the
   [authority verification plan](planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work).
 
 ## CCIP 2.0 production enablement
