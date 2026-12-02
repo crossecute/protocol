@@ -98,9 +98,11 @@ and trust assumptions.
 - **Size and price signed delivery per live lane.** Use the
   [signed dispatch gas guidance](benchmarks/safe-signed-dispatch-measurements.md#delivery-gas-decision)
   to simulate the exact delivery, check the lane's configured payload limit, and quote the fee.
-- **Published leaves need an indexer.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
-  and the guard tests check the same three-leaf publication vector. An indexer can recover
-  ordered leaves from the guard's `LeafPublished` events and use the SDK to build proofs. See
+- **Published leaves need an archive that runs.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
+  and the guard tests check the same three-leaf publication vector. The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores the
+  guard's `LeafPublished` logs, and `EvidenceSource.publication` and `crossecute archive leaf` recover
+  the ordered leaves from them and build proofs and delivery calldata. Where `archive sync` runs on a
+  schedule, and who keeps its backups, is undecided. See
   [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication).
 - **`_ownerSignatures` coverage lives in the guard project.** Its child approval tests cover the
   policy-engine fork's signature helper. See the [guard dependency pins](../contracts/safe-guard/README.md#pins).

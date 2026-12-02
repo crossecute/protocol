@@ -509,7 +509,8 @@ Cases:
 - **Q8.4** Publish the complete ordered, encoded leaves in calldata to a guard entry
   point in a prior source transaction. The guard computes and records the Merkle root
   and emits one event per leaf with its indexed leaf hash and its bytes. An indexer can
-  recover the leaves from those events and build proofs.
+  recover the leaves from those events and build proofs, as the SDK's `EvidenceSource.publication`
+  does.
   The Safe then signs and executes `registerRoot(bytes32)`. Its guard reverts unless the
   root was published, emits the signed registration, and stages nothing. Relay uses the
   registered root, one leaf and its proof.

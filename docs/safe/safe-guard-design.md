@@ -186,7 +186,8 @@ one publication serves every Safe on the guard.
 **Indexing.** The events recover a publication, including one made through another contract,
 without transaction input or traces. Each publication's indexes start at zero and are
 consecutive, which separates publications in one transaction. Recompute each leaf hash from
-`leaf`, and the root from the hashes in index order, before building proofs.
+`leaf`, and the root from the hashes in index order, before building proofs. The SDK's
+`EvidenceSource.publication` performs these checks.
 
 **Registration check.** In the pre-hook, an owner transaction with the top-level `registerRoot` selector
 reverts with `RootNotPublished(root)` unless the guard has recorded the root. The root is the
