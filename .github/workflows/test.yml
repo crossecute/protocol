@@ -50,7 +50,7 @@ jobs:
       - name: Check configured receiver authority pins
         run: forge test --match-contract ReceiverAuthorityPinsTest -vvv
         env:
-          CROSSECUTE_AUTHORITY_GUARD: "0x387a1551f6a7fB45E2f23Ed17C398f877Ad3Fb9a"
+          CROSSECUTE_AUTHORITY_GUARD: "0x7777Cb36bA09E5BC965110B8Ed7eFAbd5BA7D777"
           CROSSECUTE_MULTISEND_CALL_ONLY: "0xA83c336B20401Af773B6219BA5027174338D1836"
 
   # The Safe guard is a separate Cancun project; see contracts/safe-guard/README.md.

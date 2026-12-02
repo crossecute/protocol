@@ -21,6 +21,8 @@ contract DeploySafeGuard is Script {
 
     struct Release {
         address expected;
+        /// The CREATE2 salt that places the guard at `expected` through Arachnid's factory.
+        bytes32 salt;
         /// The policy-engine's `AllowPolicy`. It holds no state, so one copy serves every Safe's
         /// installation configurations.
         address allowPolicy;
@@ -37,7 +39,8 @@ contract DeploySafeGuard is Script {
 
     /// @notice Chain-independent CREATE2 prediction using the release build and constructor inputs.
     function predict() external view returns (address) {
-        return arachnidAddress(_initCode(_read(_file()).pins));
+        Release memory release = _read(_file());
+        return arachnidAddress(release.salt, _initCode(release.pins));
     }
 
     function predictAllowPolicy() external pure returns (address) {
@@ -53,7 +56,7 @@ contract DeploySafeGuard is Script {
         _checkSafeCode(toml, release.pins);
 
         vm.startBroadcast();
-        guard = arachnidDeploy(initCode);
+        guard = arachnidDeploy(release.salt, initCode);
         arachnidDeploy(type(AllowPolicy).creationCode);
         vm.stopBroadcast();
 
@@ -170,6 +173,7 @@ contract DeploySafeGuard is Script {
     function _read(string memory toml) private pure returns (Release memory) {
         return Release({
             expected: vm.parseTomlAddress(toml, ".address"),
+            salt: vm.parseTomlBytes32(toml, ".salt"),
             allowPolicy: vm.parseTomlAddress(toml, ".allow_policy.address"),
             pins: SourceAuthorityGuard.Pins({
                 multiSendCallOnly: vm.parseTomlAddress(toml, ".multi_send_call_only.address"),
@@ -186,7 +190,9 @@ contract DeploySafeGuard is Script {
     }
 
     function _checkAddress(Release memory release, bytes memory initCode) private pure {
-        check(arachnidAddress(initCode) == release.expected, "this build matches the recorded guard address");
+        check(
+            arachnidAddress(release.salt, initCode) == release.expected, "this build matches the recorded guard address"
+        );
         check(
             arachnidAddress(type(AllowPolicy).creationCode) == release.allowPolicy,
             "this build matches the recorded AllowPolicy address"
