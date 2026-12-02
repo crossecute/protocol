@@ -713,8 +713,8 @@ compose gas and zero-amount OFT compatibility still need deployment validation p
 
 Not in #108's implementation:
 
-- **Authority tooling and live deployment validation.** See
-  [outstanding work](../todo.md#6-safe-signed-dispatch) for SDK, archive-service,
+- **Archive operation and live deployment validation.** See
+  [outstanding work](../todo.md#6-safe-signed-dispatch) for archive operation
   and live-provider requirements.
 - **Diverging chains.** A signed receiver is not created where addresses diverge (zkSync,
   Tron), which is outside #108's scope. The source refuses a signed bootstrap to a

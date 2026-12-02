@@ -238,9 +238,9 @@ The signature-enabled transmitter and receiver
 - **Signed OFT deployment validation.** Bootstrap, dispatch and authority relay are implemented;
   each intended OFT lane still needs the [signed-route checks](../contracts/evm/deploy/CHECKS.md#signed-layerzero-oft-routes)
   for zero-amount compose compatibility, exact gas/fees, payload limits and receiver authority pins.
-- **Authority execution tooling and operation.** Track
-  [SDK execution tooling](https://github.com/crossecute/sdk/issues/14), archive-service
-  operation, and live-provider validation in the
+- **Authority archive operation and live validation.** The SDK executes authority updates and
+  archives their evidence. Scheduling `archive sync`, hosting it, independent backups and live-provider
+  validation are tracked in the
   [authority verification plan](planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work).
 
 ## CCIP 2.0 production enablement

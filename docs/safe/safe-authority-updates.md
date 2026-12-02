@@ -15,7 +15,7 @@ from bootstrap, accept direct linked updates and verify application dispatch aga
 selected graph. Quote and bootstrap check the supplied witness against the source guard.
 Provider authority relay/quote adapters and exact authenticated provider retries are implemented.
 The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores a guard's logs, which carry each activation graph and exact submission, and retrieves witnesses and catch-up evidence from them, offline if needed.
-SDK execution tooling, archive-service operation and deployment validation remain. No deployment is claimed. The
+The SDK also plans authority proposals and builds the atomic staged execution ([usage guide](https://github.com/crossecute/sdk/blob/main/docs/usage.md#authority-proposals)). Operating the archive (scheduling `sync`, hosting, independent backups) and deployment validation remain. No deployment is claimed. The
 [verification plan](../planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work)
 lists what remains.
 
