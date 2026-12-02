@@ -98,9 +98,11 @@ and trust assumptions.
 - **Size and price signed delivery per live lane.** Use the
   [signed dispatch gas guidance](benchmarks/safe-signed-dispatch-measurements.md#delivery-gas-decision)
   to simulate the exact delivery, check the lane's configured payload limit, and quote the fee.
-- **Published leaves need an indexer.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
-  and the guard tests check the same three-leaf publication vector. An indexer can recover
-  ordered leaves from the guard's `LeafPublished` events and use the SDK to build proofs. See
+- **Published leaves need an archive that runs.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
+  and the guard tests check the same three-leaf publication vector. The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores the
+  guard's `LeafPublished` logs, and `EvidenceSource.publication` and `crossecute archive leaf` recover
+  the ordered leaves from them and build proofs and delivery calldata. Where `archive sync` runs on a
+  schedule, and who keeps its backups, is undecided. See
   [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication).
 - **`_ownerSignatures` coverage lives in the guard project.** Its child approval tests cover the
   policy-engine fork's signature helper. See the [guard dependency pins](../contracts/safe-guard/README.md#pins).
@@ -238,9 +240,9 @@ The signature-enabled transmitter and receiver
 - **Signed OFT deployment validation.** Bootstrap, dispatch and authority relay are implemented;
   each intended OFT lane still needs the [signed-route checks](../contracts/evm/deploy/CHECKS.md#signed-layerzero-oft-routes)
   for zero-amount compose compatibility, exact gas/fees, payload limits and receiver authority pins.
-- **Authority execution tooling and operation.** Track
-  [SDK execution tooling](https://github.com/crossecute/sdk/issues/14), archive-service
-  operation, and live-provider validation in the
+- **Authority archive operation and live validation.** The SDK executes authority updates and
+  archives their evidence. Scheduling `archive sync`, hosting it, independent backups and live-provider
+  validation are tracked in the
   [authority verification plan](planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work).
 
 ## CCIP 2.0 production enablement

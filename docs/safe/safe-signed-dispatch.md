@@ -509,7 +509,8 @@ Cases:
 - **Q8.4** Publish the complete ordered, encoded leaves in calldata to a guard entry
   point in a prior source transaction. The guard computes and records the Merkle root
   and emits one event per leaf with its indexed leaf hash and its bytes. An indexer can
-  recover the leaves from those events and build proofs.
+  recover the leaves from those events and build proofs, as the SDK's `EvidenceSource.publication`
+  does.
   The Safe then signs and executes `registerRoot(bytes32)`. Its guard reverts unless the
   root was published, emits the signed registration, and stages nothing. Relay uses the
   registered root, one leaf and its proof.
@@ -713,8 +714,8 @@ compose gas and zero-amount OFT compatibility still need deployment validation p
 
 Not in #108's implementation:
 
-- **Authority tooling and live deployment validation.** See
-  [outstanding work](../todo.md#6-safe-signed-dispatch) for SDK, archive-service,
+- **Archive operation and live deployment validation.** See
+  [outstanding work](../todo.md#6-safe-signed-dispatch) for archive operation
   and live-provider requirements.
 - **Diverging chains.** A signed receiver is not created where addresses diverge (zkSync,
   Tron), which is outside #108's scope. The source refuses a signed bootstrap to a
