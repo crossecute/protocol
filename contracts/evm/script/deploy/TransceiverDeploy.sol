@@ -10,6 +10,7 @@ import {AddressDerive} from "src/derivation/AddressDerive.sol";
 import {PROXY_DEPLOYER, proxySalt} from "src/conduit/ProxyDeployer.sol";
 import {IProviderIdTable} from "src/protocols/ProviderChainId.sol";
 import {VM, check, deployProxy, arachnidDeploy} from "script/deploy/ProxyDeploy.sol";
+import {ChainConfig} from "script/deploy/ChainConfig.sol";
 
 /// @notice Fixed source-authority pins; both unset disables signed receiver initialization.
 function receiverAuthorityPins() view returns (address guard, address multiSendCallOnly) {
@@ -23,10 +24,23 @@ function receiverAuthorityPins(address guard, address multiSendCallOnly) pure re
     return (guard, multiSendCallOnly);
 }
 
-/// @notice Signed release deployments require the guard on the deployment chain.
+/// @notice Signed release deployments pin the release guard and MultiSendCallOnly from
+///         `deploy/safe-guard.toml`, on every chain. The pins are immutable and feed the OFT
+///         factory address, so a different pin on one chain splits that address. The guard has code
+///         only on chains where a Safe signs; a receiver needs none on its own.
 function checkReceiverAuthorityDeployment() view {
-    (address guard,) = receiverAuthorityPins();
-    check(guard == address(0) || guard.code.length != 0, "deploy the source authority guard before signed receivers");
+    (address guard, address multiSendCallOnly) = receiverAuthorityPins();
+    checkReceiverAuthorityDeployment(guard, multiSendCallOnly);
+}
+
+function checkReceiverAuthorityDeployment(address guard, address multiSendCallOnly) view {
+    if (guard == address(0)) return;
+    string memory release = ChainConfig.read(string.concat(ChainConfig.defaultDir(), "/safe-guard.toml"));
+    check(guard == VM.parseTomlAddress(release, ".address"), "receiver guard pin is the release guard");
+    check(
+        multiSendCallOnly == VM.parseTomlAddress(release, ".multi_send_call_only.address"),
+        "receiver MultiSendCallOnly pin is the release MultiSendCallOnly"
+    );
 }
 
 /// @notice The extension every provider's transceiver implementation on this chain names, deployed

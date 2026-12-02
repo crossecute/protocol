@@ -11,7 +11,6 @@ import {WormholeDeploy} from "script/deploy/WormholeDeploy.sol";
 import {OpStackDeploy} from "script/deploy/OpStackDeploy.sol";
 import {OpStackInteropDeploy} from "script/deploy/OpStackInteropDeploy.sol";
 import {LzOftDeploy} from "script/deploy/LzOftDeploy.sol";
-import {DeployLzOft} from "script/DeployLzOft.s.sol";
 import {checkReceiverAuthorityDeployment, receiverAuthorityPins} from "script/deploy/TransceiverDeploy.sol";
 
 contract ReceiverAuthorityPinsTest is Test {
@@ -42,21 +41,49 @@ contract ReceiverAuthorityPinsTest is Test {
         return receiverAuthorityPins(guard, multiSend);
     }
 
-    function test_signedReceiverDeployRequiresLocalGuardCode() public {
-        (address guard,) = receiverAuthorityPins();
-        if (guard == address(0)) {
-            checkReceiverAuthorityDeployment();
-            return;
-        }
+    function checkPins(address guard, address multiSend) external view {
+        checkReceiverAuthorityDeployment(guard, multiSend);
+    }
 
-        vm.chainId(1);
-        DeployLzOft script = new DeployLzOft();
+    function _release() internal view returns (address guard, address multiSend) {
+        // forge-lint: disable-next-line(unsafe-cheatcode) reads the checked-in release file
+        string memory toml = vm.readFile(string.concat(vm.projectRoot(), "/deploy/safe-guard.toml"));
+        guard = vm.parseTomlAddress(toml, ".address");
+        multiSend = vm.parseTomlAddress(toml, ".multi_send_call_only.address");
+    }
+
+    /// @dev The guard has code only where a Safe signs, so a receiver chain without it still deploys.
+    function test_releasePinsAreAcceptedWithoutGuardCodeOnTheChain() public view {
+        (address guard, address multiSend) = _release();
+        assertEq(guard.code.length, 0);
+        this.checkPins(guard, multiSend);
+    }
+
+    function test_unsetPinsAreAccepted() public view {
+        this.checkPins(address(0), address(0));
+    }
+
+    function test_guardPinOtherThanTheReleaseIsRejected() public {
+        (address guard, address multiSend) = _release();
+        vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "receiver guard pin is the release guard"));
+        this.checkPins(address(uint160(guard) ^ 1), multiSend);
+    }
+
+    function test_multiSendPinOtherThanTheReleaseIsRejected() public {
+        (address guard, address multiSend) = _release();
         vm.expectRevert(
-            abi.encodeWithSelector(DeployCheck.selector, "deploy the source authority guard before signed receivers")
+            abi.encodeWithSelector(
+                DeployCheck.selector, "receiver MultiSendCallOnly pin is the release MultiSendCallOnly"
+            )
         );
-        script.run();
+        this.checkPins(guard, address(uint160(multiSend) ^ 1));
+    }
 
-        vm.etch(guard, hex"00");
+    /// @dev With `CROSSECUTE_AUTHORITY_GUARD` and `CROSSECUTE_MULTISEND_CALL_ONLY` set to the release
+    ///      addresses, as CI sets them, the scripts' check passes on this chain with no guard code.
+    function test_configuredPinsMatchTheRelease() public view {
+        (address guard,) = receiverAuthorityPins();
+        if (guard == address(0)) return;
         checkReceiverAuthorityDeployment();
     }
 
