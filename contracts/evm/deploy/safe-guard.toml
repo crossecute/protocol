@@ -2,7 +2,10 @@
 # Safe 1.5.0 canonical addresses and runtime hashes:
 # https://github.com/safe-global/safe-deployments/tree/ca9cb0d2d5f5175fc8e41d579f356748d2bc1c62/src/assets/v1.5.0
 
-address = "0x387a1551f6a7fB45E2f23Ed17C398f877Ad3Fb9a"
+# The guard deploys through Arachnid's factory at this salt. Any change to the guard's source, the
+# Safe pins below or the compiler settings changes its initcode and needs a new salt and address.
+address = "0x7777Cb36bA09E5BC965110B8Ed7eFAbd5BA7D777"
+salt = "0x3a78444da54008fb016f7535ab1d18df345356d20c92ec0b76820b27e4e7e579"
 
 # The policy-engine's AllowPolicy through Arachnid's factory, deployed with the guard. It holds no
 # state, so one copy serves every Safe's installation configurations.

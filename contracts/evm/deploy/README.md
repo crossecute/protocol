@@ -121,8 +121,8 @@ it has one address on every parity chain.
 ### Source guard for signed mode
 
 The Safe's signed home chain runs `CrossecuteGuard` and the canonical Safe 1.5.0 contracts.
-[`safe-guard.toml`](safe-guard.toml) records the release address, all five canonical Safe 1.5.0
-addresses and runtime hashes, and the shared `AllowPolicy` that Safes map their allowed calls to. Each Safe has zero policy configuration delay and no expiry
+[`safe-guard.toml`](safe-guard.toml) records the release address and the CREATE2 salt that places
+the guard there, all five canonical Safe 1.5.0 addresses and runtime hashes, and the shared `AllowPolicy` that Safes map their allowed calls to. Each Safe has zero policy configuration delay and no expiry
 by default. A Safe can choose its own timing at the shared address. See
 [policy configuration timing](../../safe-guard/README.md#policy-configuration-timing)
 for the Safe's setup and update calls.
@@ -137,10 +137,12 @@ forge script script/DeploySafeGuard.s.sol --rpc-url "$RPC" --account "$DEPLOYER"
 forge script script/DeploySafeGuard.s.sol --sig 'verify()' --rpc-url "$RPC"
 ```
 
-For a new guard release, record the new prediction in `safe-guard.toml` before pinning it in
-receivers. For an existing release, the prediction must match the recorded address. The script
+For a new guard release, mine a salt for the new initcode (`cast create2 --init-code-hash` with
+Arachnid's factory as the deployer), then record the salt and the prediction in `safe-guard.toml`
+before pinning the address in receivers. For an existing release, the prediction must match the
+recorded address. The script
 checks Arachnid's factory and all five Safe runtime hashes before broadcasting, then deploys
-the guard and the policy-engine's `AllowPolicy` at salt zero. `AllowPolicy` holds no state, so
+the guard at the recorded salt and the policy-engine's `AllowPolicy` at salt zero. `AllowPolicy` holds no state, so
 one copy serves every Safe. Forge also deploys any missing linked libraries deterministically. A rerun checks
 the existing guard.
 `verify()` checks the address and all five guard pins against the release file, and that the

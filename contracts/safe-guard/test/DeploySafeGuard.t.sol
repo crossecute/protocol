@@ -20,7 +20,20 @@ contract DeploySafeGuardWithFixture is DeploySafeGuard {
     }
 }
 
+contract DeploySafeGuardWithZeroSalt is DeploySafeGuard {
+    function _file() internal view override returns (string memory toml) {
+        toml = super._file();
+        toml = vm.replace(toml, vm.toString(vm.parseTomlBytes32(toml, ".salt")), vm.toString(bytes32(0)));
+    }
+}
+
 contract DeploySafeGuardTest is Test {
+    function test_saltOtherThanTheRecordedOneStopsDeployment() public {
+        DeploySafeGuard deployer = new DeploySafeGuardWithZeroSalt();
+        vm.expectRevert(abi.encodeWithSelector(DeployCheck.selector, "this build matches the recorded guard address"));
+        deployer.run();
+    }
+
     function test_deploysAtTheReleaseAddressAndVerifiesAllPins() public {
         DeploySafeGuard deployer = new DeploySafeGuardWithFixture();
         SourceAuthorityGuard.Pins memory expected = SourceAuthorityGuard.Pins(
