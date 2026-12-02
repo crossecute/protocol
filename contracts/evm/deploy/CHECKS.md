@@ -427,8 +427,9 @@ every Fraxtal pathway (#94).
 The [signed-mode check](https://github.com/crossecute/protocol/issues/169) found no canonical
 Safe 1.5.0 code at the release pins. Fraxtal can verify signed operations from a supported
 home at the receiver level. The deployment scripts require the receiver's pins to be the
-release addresses, not local guard code. A Fraxtal Safe requires the canonical contracts to
-serve as a signed home.
+release addresses, not local guard code. The guard's dry run refuses there for lack of the
+canonical runtime, so a Fraxtal Safe needs those contracts deployed first to serve as a signed
+home.
 
 | Check | Result |
 | --- | --- |
@@ -473,10 +474,10 @@ For signed deployments and route enablement:
 - Before deploying receiver implementations, run `DeploySafeGuard.s.sol` with the pinned guard
   build. Compare `predict()` with `address` and `predictAllowPolicy()` with `allow_policy.address`
   in [`safe-guard.toml`](safe-guard.toml), then dry-run
-  the deployment on each chain. The dry run checks Arachnid's factory and the five canonical
-  Safe 1.5.0 runtime hashes.
+  the deployment on each chain that will host the guard, which is Ethereum at launch. The dry run
+  checks Arachnid's factory and the five canonical Safe 1.5.0 runtime hashes.
 - After deploying the guard, run `DeploySafeGuard.s.sol --sig 'verify()' --rpc-url "$RPC"` on
-  each deployment chain. The script confirms the recorded address, all five guard pins and the
+  each chain that hosts it. The script confirms the recorded address, all five guard pins and the
   shared `AllowPolicy`'s runtime code.
   See the [guard runbook](README.md#source-guard-for-signed-mode) for the full commands.
 - Before enabling a signed route, read `SOURCE_AUTHORITY_GUARD()` and `MULTISEND_CALL_ONLY()`

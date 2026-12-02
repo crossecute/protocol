@@ -25,7 +25,9 @@ work is identified explicitly.
 
 A signed home runs the owner's Safe 1.5.0, its canonical Safe helpers and the release
 `CrossecuteGuard`. It must support EIP-1153. Use the [installation preflight](../../contracts/safe-guard/README.md#prepare-a-signed-home-safe)
-to prepare the Safe, then activate its authority before bootstrapping a receiver.
+to prepare the Safe, then activate its authority before bootstrapping a receiver. The source
+guard and its archive launch on Ethereum only. A Safe on another chain needs the guard installed
+there and its own `archive sync` config before it uses signed mode.
 
 A signed destination verifies against the authority recorded by its receiver. Receiver
 verification uses the source guard and MultiSendCallOnly addresses as immutable pins. The
@@ -34,8 +36,9 @@ on every chain. They require no guard code on the destination chain, since the g
 only where a Safe signs.
 
 The [Fraxtal check](https://github.com/crossecute/protocol/issues/169) found no canonical
-Safe 1.5.0 release at the pinned addresses. A Fraxtal Safe therefore cannot serve as a signed
-home with those pins. The receiver protocol can verify signed operations on Fraxtal from a
+Safe 1.5.0 release at the pinned addresses. The guard cannot deploy there, and a Fraxtal Safe
+cannot serve as a signed home, until those contracts exist. Receivers on Fraxtal pin the same
+release addresses without guard code on Fraxtal and can verify signed operations from a
 supported home, subject to provider route validation.
 
 ## Authority-update integration (#109)
