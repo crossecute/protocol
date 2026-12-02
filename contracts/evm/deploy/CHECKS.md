@@ -426,9 +426,9 @@ every Fraxtal pathway (#94).
 
 The [signed-mode check](https://github.com/crossecute/protocol/issues/169) found no canonical
 Safe 1.5.0 code at the release pins. Fraxtal can verify signed operations from a supported
-home at the receiver level. The current deployment scripts require local guard code before
-deploying that receiver. A Fraxtal Safe requires the canonical contracts to serve as a
-signed home.
+home at the receiver level. The deployment scripts require the receiver's pins to be the
+release addresses, not local guard code. A Fraxtal Safe requires the canonical contracts to
+serve as a signed home.
 
 | Check | Result |
 | --- | --- |

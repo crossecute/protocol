@@ -162,7 +162,8 @@ to check EIP-1153 and the Safe configuration before preparing the installation t
 Set `CROSSECUTE_AUTHORITY_GUARD` to the verified address from `safe-guard.toml` and
 `CROSSECUTE_MULTISEND_CALL_ONLY` to that file's `multi_send_call_only.address`. The provider
 deploy helpers, including OFT, pass both as constructor immutables. The scripts refuse a
-partial pair or a signed release deployment with no guard code on the deployment chain.
+partial pair, and pins that are not that file's guard and MultiSendCallOnly addresses. A receiver
+needs no guard code on its own chain, since the pin names the guard on the chain a Safe signs on.
 Both unset deploy a receiver implementation for unsigned mode only. For OFT the pins also
 decide the factory's address, since the factory is built with the receiver's address and is not
 a proxy: a pin set on one chain and unset or different on another puts the factory, and every
@@ -174,8 +175,7 @@ The script refuses to deploy at a different address. A signed bootstrap names
 its source guard and must match the destination implementation's guard pin; the helper
 address must be the one that source guard recognizes. Receiver verification uses those two
 addresses as pins. See [signed chain roles](../../../docs/safe/safe-signed-dispatch.md#signed-chain-roles)
-for the distinction between receiver requirements and the current deployment script gate,
-including the Fraxtal case. Before enabling a signed route,
+for where the guard has code and where it does not, including the Fraxtal case. Before enabling a signed route,
 compare the receiver implementation's `SOURCE_AUTHORITY_GUARD()` and `MULTISEND_CALL_ONLY()`
 with the release inputs. Source Safes must activate before signed bootstrap can be quoted or sent.
 
