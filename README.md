@@ -16,7 +16,29 @@ Bootstrap is a one-time setup for each destination and can run its first operati
 For later operations, send one message per destination or use a Safe-signed Merkle root
 to approve multiple executions at once. Each destination settles independently.
 
-Use the [SDK](https://github.com/crossecute/sdk) to plan an operation. See the [operator guide](docs/operator-guide.md) for setup and trust assumptions, and the [deployment checklist](docs/todo.md) for work still open before mainnet.
+## Get started
+
+- **Plan and check an operation** with the [SDK](https://github.com/crossecute/sdk). Its README
+  checks a sample Safe transaction in one command, without a wallet or RPC.
+- **Build on the contracts** with `npm install @crossecute/protocol`, which ships the Solidity
+  sources and ABIs. The [package README](contracts/evm/npm/README.md) lists the remappings and imports.
+- **Build and test from source** with [Foundry](https://getfoundry.sh/) 1.8.1, the version CI pins:
+
+```bash
+git clone https://github.com/crossecute/protocol.git
+cd protocol
+git submodule update --init
+cd contracts/evm
+forge build
+forge test
+```
+
+The Safe guard is a separate Foundry project in [`contracts/safe-guard`](contracts/safe-guard/README.md)
+that reuses the submodules fetched above; run `forge build` and `forge test` there too.
+
+The [operator guide](docs/operator-guide.md) covers setup and trust assumptions, and
+[outstanding work](docs/todo.md) lists what is still open before mainnet. The
+[docs index](docs/README.md) lists every specification and runbook.
 
 ## Full operation flow
 

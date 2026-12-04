@@ -1,5 +1,12 @@
 # Protocol documentation
 
+## Contracts and deployment
+
+- [`@crossecute/protocol`](../contracts/evm/npm/README.md) is the npm package of Solidity sources and ABIs for integrators.
+- [Safe guard](../contracts/safe-guard/README.md) is the separate Foundry project for the source guard, with its installation steps.
+- [Adding a chain](../contracts/evm/deploy/README.md) is the deployment runbook, from classifying a chain to marking it live.
+- [Checking a chain](../contracts/evm/deploy/CHECKS.md) records the provider values, preflight checks, and their dated results.
+
 ## Architecture
 
 - [Message flow](architecture/message-flow.md) explains delivery, receiver bootstrap, and failure handling.
