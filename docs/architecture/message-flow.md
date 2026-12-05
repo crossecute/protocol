@@ -350,7 +350,9 @@ approval map: a bootstrap creates the receiver and runs
 its payload in one delivery, so there is nothing to approve. A first payload that should wait
 carries a call to the new receiver's own `commit`.
 
-**A transceiver runs no payload.** `Executor.isAllowed` defaults to true on a conduit. A
+**A transceiver runs no payload.** `Executor.isAllowed` defaults to true on a conduit; a
+signed transmitter refuses calls to its transceiver, so its owner reaches it only through the
+signed entry points. A
 transceiver has no `_execute`, so an authenticated counterpart can make it do exactly what
 `_handleInbound` does with an `Envelope` and nothing else.
 

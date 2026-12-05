@@ -165,7 +165,9 @@ Authority:
   the Safe's selected authority head and graph. The destination stores them without checking a
   signature, since signatures cannot prove the owners who did not sign, owner kinds or
   thresholds (#148). The source admits only a signed owner transaction, by consuming the
-  guard's staged record, so a bootstrap needs its source transaction to execute. Owners
+  guard's staged record, so a bootstrap needs its source transaction to execute. `bootstrap`
+  is the only path that sends one: a signed transmitter's `execute` cannot call its
+  transceiver. Owners
   confirm a receiver's `authorityRecords()` before relying on it. Receiver creation and setup
   are atomic.
 - **D23.** The Safe is responsible for choosing provider execution attributes appropriate

@@ -321,7 +321,7 @@ Abstract base that runs a verified call array all-or-nothing under an overridabl
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `isAllowed(address, bytes4)`<br>_public view_ | Call policy for a target and selector; the default allows everything and subclasses can restrict it. | Executor._execute; also tests | Yes, anyone (read-only) |
+| `isAllowed(address, bytes4)`<br>_public view_ | Call policy for a target and selector; the default allows everything and subclasses can restrict it. Overrides or is overridden in: SignedTransmitter. | Executor._execute, SignedTransmitter.isAllowed; also tests | Yes, anyone (read-only) |
 | `_execute(calls)`<br>_internal_ | Runs the calls in order, reverting the whole array with `CallFailed` if any call fails. | ReceiverBase.__ReceiverBase_init, ReceiverBase._finalize, ReceiverBase.execute, ReceiverBase._deliverCalls, SignedReceiver.initializeSigned, SignedReceiver._runMessage, SignedReceiver._runLeaf, TransmitterBase.execute; also tests | No |
 
 
@@ -647,6 +647,8 @@ Transmitter that can be created in signed mode: every owner send carries the own
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
+| `isAllowed(target, selector)`<br>_public view_ | Refuses any call to the transceiver in signed mode, so `execute` cannot send a bootstrap that `bootstrap` did not check. Overrides or is overridden in: Executor. | Executor._execute; also tests | Yes, anyone (read-only) |
+| `_isSigned()`<br>_internal view_ | Whether this transmitter is in signed mode. | SignedTransmitter._requireSigned, SignedTransmitter.isAllowed, SignedTransmitter.sendMessage, SignedTransmitter.bootstrap, SignedTransmitter.transferOwnership, SignedTransmitter.renounceOwnership, SignedTransmitter.quoteMessageBreakdown, SignedTransmitter.quoteBootstrap, SignedTransmitter.isSigned | No |
 | `initializeSigned()`<br>_external_ | Enables signed mode, once. Declared in: ISignedTransmitterInit. | TransceiverBase.createTransmitter, LzOftConduitFactory.createTransmitter, SDK ABI trim list; also tests | Yes, but the body gates it (caller vs transceiver) (state-changing) |
 | `sendMessage(recipient, payload, attributes)`<br>_public payable_ | In signed mode, consumes the Safe's staged call and sends its signed evidence with nested approvals; in unsigned mode takes the base path. Declared in: IERC7786GatewaySource. | SignedDispatchCalls.sendMessageArgs, OpStackInteropMessage.send, OpStackMessage.send, CrossecuteGuard._isStaged, SignedDispatch.sendMessageCalldataSigned, SDK ts/signed.sendMessageCalldataSigned, SDK ABI trim list; also tests | Yes, but the body gates it (owner check, super.sendMessage) (state-changing) |
 | `bootstrap(payload, attributes)`<br>_public payable_ | In signed mode, consumes the staged call and sends setup calls with the guard's head and graph; unsigned mode takes the base path. Declared in: ISignedTransmitter. | SignedReceiver.initializeSigned, CrossecuteGuard._isStaged, SignedDispatch.bootstrapCalldataSigned, SDK ts/signed.bootstrapCalldataSigned, SDK ABI trim list; also tests | Yes, but the body gates it (owner check, super.bootstrap) (state-changing) |
