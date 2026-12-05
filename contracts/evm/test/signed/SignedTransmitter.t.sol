@@ -9,6 +9,7 @@ import {TransmitterBase} from "src/messaging/outbound/TransmitterBase.sol";
 import {IERC7786GatewaySource} from "src/messaging/IErc7786.sol";
 import {Envelope} from "src/messaging/Envelope.sol";
 import {Call} from "src/messaging/Call.sol";
+import {Executor} from "src/messaging/Executor.sol";
 import {Erc7930} from "src/addressing/Erc7930.sol";
 import {ChainRegistry} from "src/registry/ChainRegistry.sol";
 import {IChainRegistryRefs} from "src/registry/IChainRegistryRefs.sol";
@@ -430,6 +431,46 @@ contract SignedTransmitterTest is HyperlaneFixture {
         bytes memory data = _bootstrapCall();
         vm.expectRevert(abi.encodeWithSelector(ICrossecuteGuard.NoLiveRecord.selector, address(safe)));
         safe.exec(address(st), 0, data);
+    }
+
+    /// @notice Have the owner's `execute` call `bootstrapSigned` with a graph the guard never
+    ///         selected.
+    /// @dev The transceiver sends any body its conduit passes, so `execute` must not reach it.
+    function test_signedExecuteCannotCallTheTransceiver() public {
+        SafeAuthorityRecord[] memory unselected = SafeAuthorityGraph.derive(address(safe));
+        unselected[0].threshold = 1;
+        bytes memory body = Records.bootstrap(address(guard), unselected, st.payloadForCalls(new Call[](0)));
+        uint256 fee = t.quoteBootstrapSigned(remote, address(safe), SALT, body, new bytes[](0));
+        Call[] memory calls = new Call[](1);
+        calls[0] = Call(
+            address(t),
+            fee,
+            abi.encodeCall(TransceiverBase.bootstrapSigned, (remote, address(safe), SALT, body, new bytes[](0)))
+        );
+
+        vm.prank(address(safe));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                Executor.SelectorNotAllowed.selector, address(t), TransceiverBase.bootstrapSigned.selector
+            )
+        );
+        st.execute(calls);
+        assertEq(mailbox.sentLength(), 0);
+        assertFalse(st.isAllowed(address(t), bytes4(0)));
+    }
+
+    /// @notice Run an ordinary call through signed `execute`, and read an unsigned conduit's
+    ///         policy for its transceiver.
+    function test_signedExecuteRunsOtherCallsAndUnsignedPolicyIsOpen() public {
+        address payee = vm.addr(9);
+        Call[] memory calls = new Call[](1);
+        calls[0] = Call(payee, 1, "");
+        vm.prank(address(safe));
+        st.execute(calls);
+        assertEq(payee.balance, 1);
+
+        SignedTransmitter unsignedTx = SignedTransmitter(payable(t.createTransmitter(keccak256("unsigned"))));
+        assertTrue(unsignedTx.isAllowed(address(t), TransceiverBase.bootstrap.selector));
     }
 
     /// @notice Bootstrap a chain that does not execute `Call[]`.
