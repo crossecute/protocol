@@ -19,6 +19,10 @@ import {SafeAuthorityGraph} from "src/messaging/signed/SafeAuthorityGraph.sol";
 import {SafeSigs, Records} from "test/signed/SignedFixtures.sol";
 import {MockOft} from "test/protocols/layerzero/MockOft.sol";
 import {ILzOftConduitFactory} from "src/protocols/layerzero/ILzOftConduitFactory.sol";
+import {IOFT, SendParam} from "@layerzerolabs/oft-evm/contracts/interfaces/IOFT.sol";
+import {MessagingFee} from "@layerzerolabs/oapp-evm/contracts/oapp/OAppSender.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Executor} from "src/messaging/Executor.sol";
 
 /// @notice OFT transport with real cryptographic evidence, independently recreated destination state.
 contract LzOftSignedTest is LzOftConduitFactoryBase {
@@ -435,6 +439,39 @@ contract LzOftSignedTest is LzOftConduitFactoryBase {
         vm.expectRevert(ISignedTransmitter.BootstrapAuthorityMismatch.selector);
         safe.exec(address(transmitter), 0, e.signedSafeTx.safeTx.data);
         assertFalse(transmitter.isBootstrapped(destKey));
+    }
+
+    /// @notice Have the owner's `execute` send an unsigned bootstrap compose through the OFT.
+    /// @dev The destination factory takes the mode from the compose and authenticates only
+    ///      `composeFrom`, so a signed conduit's `execute` must not call the OFT's `send`.
+    function test_signedExecuteCannotSendThroughTheOftOrCallTheFactory() public {
+        (,,, bytes32 root, bytes32[] memory proof) = factory.bootstrapRoute(address(transmitter), destKey);
+        bytes memory unsignedBootstrap = LzOftMessage.encodeBootstrap(
+            LzOftMessage.Bootstrap(address(safe), SALT, homeKey, HOME_EID, address(oft), root, proof, new Call[](0))
+        );
+        SendParam memory param =
+            SendParam(DEST_EID, bytes32(uint256(uint160(address(factory)))), 0, 0, "", unsignedBootstrap, "");
+        uint256 fee = oft.quoteSend(param, false).nativeFee;
+        Call[] memory calls = new Call[](1);
+        calls[0] =
+            Call(address(oft), fee, abi.encodeCall(IOFT.send, (param, MessagingFee(fee, 0), address(transmitter))));
+
+        vm.prank(address(safe));
+        vm.expectRevert(abi.encodeWithSelector(Executor.SelectorNotAllowed.selector, address(oft), IOFT.send.selector));
+        transmitter.execute(calls);
+        assertEq(oft.sentLength(), 0);
+
+        assertFalse(transmitter.isAllowed(address(factory), bytes4(0)));
+        assertTrue(transmitter.isAllowed(address(oft), IERC20.transfer.selector));
+    }
+
+    /// @notice An unsigned conduit's policy leaves its OFT's `send` open.
+    function test_unsignedExecutePolicyLeavesTheOftOpen() public {
+        vm.prank(address(0xE0A));
+        LzOftTransmitter unsignedTx = LzOftTransmitter(
+            payable(factory.createTransmitter(keccak256("unsigned"), address(oft), _destinations(dstOft)))
+        );
+        assertTrue(unsignedTx.isAllowed(address(oft), IOFT.send.selector));
     }
 
     function test_signedOwnershipCannotMove() public {

@@ -45,8 +45,20 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
         }
     }
 
+    function _isSigned() internal view returns (bool) {
+        return _signedStorage().signed;
+    }
+
     function _requireSigned() private view {
-        if (!_signedStorage().signed) revert NotSigned();
+        if (!_isSigned()) revert NotSigned();
+    }
+
+    /// @notice In signed mode `execute` cannot call the transceiver.
+    /// @dev `bootstrapSigned` sends whatever body its conduit passes, and only `bootstrap` checks
+    ///      that body against the guard's selection and consumes the staged record (D22).
+    function isAllowed(address target, bytes4 selector) public view virtual override returns (bool) {
+        if (target == transceiver && _isSigned()) return false;
+        return super.isAllowed(target, selector);
     }
 
     /// @inheritdoc ISignedTransmitterInit
@@ -69,7 +81,7 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
         override
         returns (bytes32 sendId)
     {
-        if (!_signedStorage().signed) return super.sendMessage(recipient, payload, attributes);
+        if (!_isSigned()) return super.sendMessage(recipient, payload, attributes);
         _checkOwner();
         (bytes memory to, bytes memory wire, bytes[] memory options) = SignedTransmitterLib.consumeMessage(msg.data);
         return _sendStandalone(to, wire, options);
@@ -104,7 +116,7 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
         payable
         override(TransmitterBase, ISignedTransmitter)
     {
-        if (!_signedStorage().signed) return super.bootstrap(payload, attributes);
+        if (!_isSigned()) return super.bootstrap(payload, attributes);
         _checkOwner();
         SignedTransmitterLib.consumeStaged();
         (bytes32 chainKey, bytes memory route, bytes memory body) = _signedBootstrap(payload);
@@ -142,14 +154,14 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
 
     /// @dev Signed receivers hold the creation-time Safe's authority, so the owner cannot move.
     function transferOwnership(address newOwner) public virtual override {
-        if (_signedStorage().signed) revert OwnershipFixed();
+        if (_isSigned()) revert OwnershipFixed();
         super.transferOwnership(newOwner);
     }
 
     /// @dev Renouncing would permanently disable the fixed Safe's owner-only operations without
     ///      changing destination authority.
     function renounceOwnership() public virtual override {
-        if (_signedStorage().signed) revert OwnershipFixed();
+        if (_isSigned()) revert OwnershipFixed();
         super.renounceOwnership();
     }
 
@@ -251,7 +263,7 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
         override
         returns (uint256 providerFee, uint256 crossecuteFee)
     {
-        if (_signedStorage().signed) revert SignedQuoteRequired();
+        if (_isSigned()) revert SignedQuoteRequired();
         return super.quoteMessageBreakdown(recipient, payload, attributes);
     }
 
@@ -262,7 +274,7 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
         override
         returns (uint256)
     {
-        if (!_signedStorage().signed) return super.quoteBootstrap(payload, attributes);
+        if (!_isSigned()) return super.quoteBootstrap(payload, attributes);
         (bytes32 chainKey, bytes memory route, bytes memory body) = _signedBootstrap(payload);
         return _quoteSignedBootstrap(chainKey, route, body, attributes);
     }
@@ -342,7 +354,7 @@ abstract contract SignedTransmitter is OwnableTransmitter, ISignedTransmitter, I
 
     /// @inheritdoc ISignedTransmitterInit
     function isSigned() external view returns (bool) {
-        return _signedStorage().signed;
+        return _isSigned();
     }
 
     /// @inheritdoc ISignedTransmitter

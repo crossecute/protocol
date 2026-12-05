@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {SendParam} from "@layerzerolabs/oft-evm/contracts/interfaces/IOFT.sol";
+import {IOFT, SendParam} from "@layerzerolabs/oft-evm/contracts/interfaces/IOFT.sol";
 import {SignedTransmitter} from "src/messaging/outbound/SignedTransmitter.sol";
 import {DeliveryGas} from "src/messaging/DeliveryGas.sol";
 import {ChainKey} from "src/addressing/ChainKey.sol";
@@ -65,6 +65,15 @@ contract LzOftTransmitter is SignedTransmitter, ILzOftTransmitterInit {
     function destinationOf(bytes32 chainKey) external view returns (uint32 eid, address oft) {
         BootstrappedDestination memory d = _destinations[chainKey];
         return (d.eid, d.oft);
+    }
+
+    /// @notice In signed mode `execute` also cannot call the OFT's `send`.
+    /// @dev The destination factory takes the receiver's mode from the compose and authenticates
+    ///      only `composeFrom`, so such a call could create an unsigned receiver or seed an
+    ///      unselected graph.
+    function isAllowed(address target, bytes4 selector) public view override returns (bool) {
+        if (target == homeOft && selector == IOFT.send.selector && _isSigned()) return false;
+        return super.isAllowed(target, selector);
     }
 
     function supportsAttribute(bytes4 selector) external pure override returns (bool) {
