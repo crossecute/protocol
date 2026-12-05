@@ -167,7 +167,7 @@ Authority:
   thresholds (#148). The source admits only a signed owner transaction, by consuming the
   guard's staged record, so a bootstrap needs its source transaction to execute. `bootstrap`
   is the only path that sends one: a signed transmitter's `execute` cannot call its
-  transceiver. Owners
+  transceiver, and a `layerzero-oft` transmitter's cannot call its OFT's `send`. Owners
   confirm a receiver's `authorityRecords()` before relying on it. Receiver creation and setup
   are atomic.
 - **D23.** The Safe is responsible for choosing provider execution attributes appropriate
@@ -655,7 +655,9 @@ How the pieces fit:
   (`SafeViewer.signedAuthority`: the guard capability probe, then live owner derivation).
 - **Conduit salt.** `TransceiverCore._conduitSalt` is the same for both modes (Q4.7). Every
   chain-specific address formula overrides `_conduitAt(bytes32)`. The source transceiver's
-  bootstrap caller check also holds the envelope kind to the conduit's `isSigned()`.
+  bootstrap caller check also holds the envelope kind to the conduit's `isSigned()`. A
+  `layerzero-oft` destination takes the kind from the compose, so a signed `LzOftTransmitter`
+  refuses `execute` calls to its OFT's `send` (D22).
 - **Wire formats.** A signed provider message leads with one word: `WIRE_STANDALONE` before
   `SafeTxEvidence`, or `WIRE_MERKLE` before `(SafeTxEvidence, ExecutionLeaf, bytes32[])` (D4).
   Authority delivery uses `abi.encode(WIRE_AUTHORITY, submission)` with tag 3;
