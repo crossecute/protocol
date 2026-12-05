@@ -3,13 +3,7 @@
 This guide covers chain setup, provider configuration, and deployment assumptions.
 Start with [Adding a chain or provider](#adding-a-chain-or-provider) for onboarding.
 
-Run the EVM contract tests from the repository root with [Foundry](https://getfoundry.sh/).
-
-```bash
-git submodule update --init
-cd contracts/evm
-forge test
-```
+To build and run the tests, see [Get started](../README.md#get-started).
 
 ## Layout
 
