@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [layerzero, ccip]
+        provider: [layerzero, ccip, hyperlane]
         blocks: ${{ github.event_name == 'schedule' && fromJSON('["pinned", "latest"]') || fromJSON(format('["{0}"]', inputs.blocks || 'pinned')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

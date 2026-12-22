@@ -515,11 +515,12 @@ After the deployment, `DeploySafeGuard.s.sol --sig 'verify()'` still has to run 
 
 ### Pinned provider checks for a release candidate
 
-Run `contracts/evm/script/check-provider-forks.sh layerzero` and
-`contracts/evm/script/check-provider-forks.sh ccip` from the repo root. The script verifies the
-block hashes, runs every fork suite under `test/fork` (it refuses one missing from its lists),
-and fails on any test that does not pass, a skip included. Locally it uses public RPCs by
-default. Set `ETH_RPC_URL`, `ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or
+Run `contracts/evm/script/check-provider-forks.sh layerzero`,
+`contracts/evm/script/check-provider-forks.sh ccip` and
+`contracts/evm/script/check-provider-forks.sh hyperlane` from the repo root. The script
+verifies the block hashes, runs every fork suite under `test/fork` (it refuses one missing from
+its lists), and fails on any test that does not pass, a skip included. Locally it uses public
+RPCs by default. Set `ETH_RPC_URL`, `ARBITRUM_RPC_URL`, `FRAXTAL_RPC_URL`, `BASE_RPC_URL`, or
 `OPTIMISM_RPC_URL` to an archival RPC for the same chain if the public endpoint cannot serve
 the pinned state. `PROVIDER_FORK_BLOCKS=latest` forks the chain heads instead of the pinned
 blocks.
@@ -536,6 +537,11 @@ by its name, and an unset one fails the job. The weekly run also forks the chain
   bootstrap and send fee parity on the Ethereum fork. Separate tests drive CCIP's upstream
   Router and OffRamp binaries through bootstrap, delivery failure, retry, and replay protection
   with a local RMN and verifiers.
+- Hyperlane sends a bootstrap and a message through Ethereum's deployed Mailbox and checks that
+  the conduit pays exactly the quote, the Mailbox its fee and the treasury the Crossecute fee.
+  Separate tests deliver messages through the same Mailbox to a real receiver with only the
+  ISM's `verify` mocked: they cover the Mailbox's dedupe and retry, not the ISM or its
+  validators.
 
 The workflow makes read-only RPCs and executes transactions locally on forks. Actual provider
 delivery and the [hosted Safe Queue and Ledger acceptance run](../../../docs/safe/hosted-signed-acceptance.md)

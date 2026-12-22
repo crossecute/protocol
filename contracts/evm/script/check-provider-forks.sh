@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: check-provider-forks.sh {layerzero|ccip}
+# Usage: check-provider-forks.sh {layerzero|ccip|hyperlane}
 #
 # Runs every named suite against forks of the provider's real deployments and fails on any test
 # that does not pass, a skip included. Environment:
@@ -13,6 +13,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 LZ_SUITES=(LzConduitDvnForkTest LzDvnForkTest LzFraxtalDvnForkTest LzOftForkTest LzOftForkDeliveryGasTest
     LzOftSignedForkTest)
 CCIP_SUITES=(CcipForkTest CcipOffRampTest CcipOffRampTransceiverTest)
+HYPERLANE_SUITES=(HyperlaneForkTest HyperlaneReplayForkTest)
 BLOCKS="${PROVIDER_FORK_BLOCKS:-pinned}"
 
 rpc() {
@@ -31,7 +32,7 @@ rpc() {
 check_fork_suites_listed() {
     local suite missing=0
     while read -r suite; do
-        if [[ " ${LZ_SUITES[*]} ${CCIP_SUITES[*]} " != *" $suite "* ]]; then
+        if [[ " ${LZ_SUITES[*]} ${CCIP_SUITES[*]} ${HYPERLANE_SUITES[*]} " != *" $suite "* ]]; then
             printf '%s is in test/fork but not in check-provider-forks.sh\n' "$suite" >&2
             missing=1
         fi
@@ -106,9 +107,9 @@ check_common_blocks() {
 }
 
 case "${1:-}" in
-    layerzero | ccip) ;;
+    layerzero | ccip | hyperlane) ;;
     *)
-        printf 'Usage: %s {layerzero|ccip}\n' "$0" >&2
+        printf 'Usage: %s {layerzero|ccip|hyperlane}\n' "$0" >&2
         exit 2
         ;;
 esac
@@ -163,5 +164,10 @@ case "$1" in
 
         check_tests "${CCIP_SUITES[@]}"
         timeout 300s forge script script/PreflightCcip.s.sol
+        ;;
+    hyperlane)
+        check_block Ethereum "$ETH_RPC_URL" "${ETH_FORK_BLOCK:-}" \
+            0x3eb68b00f48a61cd64d0e11e6b1d0c1e18805d9b376c6fa70cd3aa03bd3777b8
+        check_tests "${HYPERLANE_SUITES[@]}"
         ;;
 esac
