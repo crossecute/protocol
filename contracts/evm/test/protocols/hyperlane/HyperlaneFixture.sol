@@ -68,19 +68,25 @@ contract HyperlaneZkSyncHarness is HyperlaneZkSyncTransceiver {
     }
 }
 
+uint32 constant HYPERLANE_BASE_DOMAIN = 8453;
+
 /// @notice `Mailbox.process` asserts nothing about the source-chain sender: the Mailbox's
 ///         gateway role admits the call, and the binding's own check refuses a wrong sender.
 abstract contract HyperlaneFixture is ProviderGasFixture {
-    uint32 internal constant BASE_DOMAIN = 8453;
+    uint32 internal constant BASE_DOMAIN = HYPERLANE_BASE_DOMAIN;
 
     MockHyperlaneMailbox internal mailbox = new MockHyperlaneMailbox();
 
+    function _mailbox() internal view virtual returns (address) {
+        return address(mailbox);
+    }
+
     function _transceiverImplementation() internal override returns (address) {
-        return address(new HyperlaneTransceiverHarness(address(mailbox)));
+        return address(new HyperlaneTransceiverHarness(_mailbox()));
     }
 
     function _receiverImplementation() internal override returns (address) {
-        return HyperlaneDeploy.receiverImplementation(address(mailbox));
+        return HyperlaneDeploy.receiverImplementation(_mailbox());
     }
 
     function _signedReceiverImplementation(address guard, address multiSendCallOnly)
@@ -88,15 +94,15 @@ abstract contract HyperlaneFixture is ProviderGasFixture {
         override
         returns (address)
     {
-        return address(new HyperlaneReceiver(address(mailbox), guard, multiSendCallOnly));
+        return address(new HyperlaneReceiver(_mailbox(), guard, multiSendCallOnly));
     }
 
     function _transmitterImplementation() internal override returns (address) {
-        return HyperlaneDeploy.transmitterImplementation(address(mailbox));
+        return HyperlaneDeploy.transmitterImplementation(_mailbox());
     }
 
     function _deploy(TransceiverDeployment memory d, uint256 homeId) internal override returns (address) {
-        return HyperlaneDeploy.transceiver(d, address(mailbox), uint32(homeId));
+        return HyperlaneDeploy.transceiver(d, _mailbox(), uint32(homeId));
     }
 
     function _initializeReceiver(address sourceTransmitter, Call[] memory calls)
@@ -113,7 +119,7 @@ abstract contract HyperlaneFixture is ProviderGasFixture {
     }
 
     function _gateway() internal view override returns (address) {
-        return address(mailbox);
+        return _mailbox();
     }
 
     function _remoteProviderId() internal pure override returns (uint256) {
@@ -129,7 +135,7 @@ abstract contract HyperlaneFixture is ProviderGasFixture {
     }
 
     function _deliver(address to, uint256 originId, bytes32 sender, bytes memory message) internal override {
-        vm.prank(address(mailbox));
+        vm.prank(_mailbox());
         IMessageRecipient(to).handle(uint32(originId), sender, message);
     }
 
