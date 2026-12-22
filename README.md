@@ -1,6 +1,6 @@
 # crossecute protocol
 
-Manage smart contracts across chains from one wallet, Safe, or DAO governor. You approve changes on a home chain you choose. A messaging provider delivers the instructions, and a receiver on each destination carries them out. This gives your team one approval process and fewer admin accounts to maintain.
+Manage smart contracts across chains from one wallet, Safe, or DAO governor. You approve changes on a home chain you choose. A messaging provider delivers the instructions, and a receiver on each destination carries them out. Your team gets one approval process and fewer admin accounts to maintain.
 
 ## How it works
 
