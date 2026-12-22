@@ -7,7 +7,7 @@ import {IMailbox} from "@hyperlane/interfaces/IMailbox.sol";
 import {IInterchainSecurityModule} from "@hyperlane/interfaces/IInterchainSecurityModule.sol";
 import {TypeCasts} from "@hyperlane/libs/TypeCasts.sol";
 
-import {HyperlaneFixture} from "test/protocols/hyperlane/HyperlaneFixture.sol";
+import {HyperlaneFixture, HYPERLANE_BASE_DOMAIN} from "test/protocols/hyperlane/HyperlaneFixture.sol";
 import {ProviderConduitSetup} from "test/protocols/ProviderBindingSpec.t.sol";
 import {Switch} from "test/protocols/wormhole/WormholeBinding.t.sol";
 import {defaultReceiverInit} from "test/protocols/ProviderFixture.sol";
@@ -22,17 +22,24 @@ import {HyperlaneDeploy} from "script/deploy/HyperlaneDeploy.sol";
 
 address constant MAILBOX = 0xc005dc82818d67AF737725bD4bf75435d065D239;
 
-/// @notice Sends a bootstrap and a payload through Ethereum's deployed Hyperlane Mailbox toward Base.
-contract HyperlaneForkTest is ProviderConduitSetup, HyperlaneFixture {
-    uint256 internal bootstrapFee;
-
-    function setUp() public override {
+/// @notice Selects the Ethereum fork both suites run on, or skips when no RPC is configured.
+abstract contract HyperlaneForkSetup is Test {
+    function _selectEthereumFork() internal {
         string memory rpc = vm.envOr("ETH_RPC_URL", string(""));
         if (bytes(rpc).length == 0) vm.skip(true);
         vm.selectFork(createRpcFork(vm, rpc, "ETH_FORK_BLOCK"));
         vm.setEvmVersion("cancun");
         assertEq(block.chainid, 1);
         assertEq(IMailbox(MAILBOX).localDomain(), 1);
+    }
+}
+
+/// @notice Sends a bootstrap and a payload through Ethereum's deployed Hyperlane Mailbox toward Base.
+contract HyperlaneForkTest is HyperlaneForkSetup, ProviderConduitSetup, HyperlaneFixture {
+    uint256 internal bootstrapFee;
+
+    function setUp() public override {
+        _selectEthereumFork();
         uint32 beforeBootstrap = IMailbox(MAILBOX).nonce();
         super.setUp();
         assertEq(IMailbox(MAILBOX).nonce(), beforeBootstrap + 1);
@@ -101,25 +108,20 @@ contract HyperlaneForkTest is ProviderConduitSetup, HyperlaneFixture {
 ///      implementation deployed on the fork, and the messages are built by hand.
 ///      `Mailbox.process` records the delivery before it calls `verify`, so the dedupe and retry
 ///      these tests check are the Mailbox's own. They do not cover the ISM or validator security.
-contract HyperlaneReplayForkTest is Test {
+contract HyperlaneReplayForkTest is HyperlaneForkSetup {
     address internal constant SOURCE = address(0xABCD);
-    uint32 internal constant BASE_DOMAIN = 8453;
 
     address internal receiver;
 
     function setUp() public {
-        string memory rpc = vm.envOr("ETH_RPC_URL", string(""));
-        if (bytes(rpc).length == 0) vm.skip(true);
-        vm.selectFork(createRpcFork(vm, rpc, "ETH_FORK_BLOCK"));
-        vm.setEvmVersion("cancun");
-        assertEq(block.chainid, 1);
-        assertEq(IMailbox(MAILBOX).localDomain(), 1);
+        _selectEthereumFork();
         receiver = _deployReceiver();
     }
 
     function _deployReceiver() internal returns (address r) {
         r = deployConduit(
-            HyperlaneDeploy.receiverImplementation(MAILBOX), defaultReceiverInit(SOURCE, BASE_DOMAIN, new Call[](0))
+            HyperlaneDeploy.receiverImplementation(MAILBOX),
+            defaultReceiverInit(SOURCE, HYPERLANE_BASE_DOMAIN, new Call[](0))
         );
         // The only mock: the ISM's `verify`. The ISM is read at runtime from
         // Mailbox.recipientIsm(receiver), so latest-mode runs follow ISM changes. Never hardcode
@@ -135,7 +137,7 @@ contract HyperlaneReplayForkTest is Test {
         return abi.encodePacked(
             uint8(3),
             nonce,
-            BASE_DOMAIN,
+            HYPERLANE_BASE_DOMAIN,
             TypeCasts.addressToBytes32(SOURCE),
             uint32(1),
             TypeCasts.addressToBytes32(to),

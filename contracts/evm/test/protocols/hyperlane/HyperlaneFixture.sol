@@ -68,10 +68,12 @@ contract HyperlaneZkSyncHarness is HyperlaneZkSyncTransceiver {
     }
 }
 
+uint32 constant HYPERLANE_BASE_DOMAIN = 8453;
+
 /// @notice `Mailbox.process` asserts nothing about the source-chain sender: the Mailbox's
 ///         gateway role admits the call, and the binding's own check refuses a wrong sender.
 abstract contract HyperlaneFixture is ProviderGasFixture {
-    uint32 internal constant BASE_DOMAIN = 8453;
+    uint32 internal constant BASE_DOMAIN = HYPERLANE_BASE_DOMAIN;
 
     MockHyperlaneMailbox internal mailbox = new MockHyperlaneMailbox();
 
@@ -133,7 +135,7 @@ abstract contract HyperlaneFixture is ProviderGasFixture {
     }
 
     function _deliver(address to, uint256 originId, bytes32 sender, bytes memory message) internal override {
-        vm.prank(address(mailbox));
+        vm.prank(_mailbox());
         IMessageRecipient(to).handle(uint32(originId), sender, message);
     }
 
