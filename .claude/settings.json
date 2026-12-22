@@ -9,9 +9,6 @@
       "Bash(git push * --force*)",
       "Bash(git push * -f*)"
     ],
-    "ask": [
-      "Bash(gh pr merge *)",
-      "Bash(gh api *merge*)"
-    ]
+    "ask": []
   }
 }
