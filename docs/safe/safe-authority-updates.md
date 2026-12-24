@@ -66,7 +66,7 @@ The source identity is (source chain, Safe). Each graph has one root Safe, order
 Safe records and each node's owners/kinds/threshold. Canonical depth-first traversal
 emits each reachable Safe once in owner order and rejects cycles, the same rule and
 traversal as #108's SafeAuthorityGraph. SafeOwner and SafeAuthorityRecord
-reuse existing signed-dispatch types, and Call reuses messaging/Call.sol. The first
+reuse the signed-dispatch types, and Call reuses messaging/Call.sol. The first
 node is the root: it identifies the graph owner, not the current node while
 recursively checking signatures.
 
@@ -202,7 +202,7 @@ verification and fail the predecessor check for an already accepted head. Bootst
 stores no submission hash, so carrying its head does not authenticate a retry. Accepting
 a successor replaces the hash; earlier accepted submissions reject. Direct replays
 continue to reject. Application-message and leaf duplicates still verify against the
-currently selected graph before their existing replay checks.
+currently selected graph before their replay checks.
 
 The guard adds one 32-byte hash per published source head. Each receiver adds one
 32-byte current-submission hash, with no update history. The authority wire adds 96
@@ -219,14 +219,14 @@ It holds the same receiver lock for the whole list. Each entry extends the selec
 entry before it wrote and verifies under that predecessor's quorum. Any failed signature,
 graph, predecessor, decode or out-of-gas failure reverts the whole batch, including new
 cache entries, events and the exact-submission hash. Direct batch replays reject; a
-provider retry of the exact last accepted entry follows the existing acknowledgment rule.
+provider retry of the exact last accepted entry follows the same acknowledgment rule.
 Both direct ABIs keep their nested decoders in the linked transport library, which also
 handles provider submissions. No application or finalization call runs between entries.
 
 The batch calldata costs `68 + 64n + sum(tuple lengths)` bytes for n entries, including
 the selector. Separate direct calls cost `4n + sum(tuple lengths)` bytes but require n
 transactions. The extra array offsets and lengths avoid repeating the verifier in each
-receiver and keep the existing singular ABI. No batch-count or total-evidence cap is added;
+receiver and keep the singular ABI. No batch-count or total-evidence cap is added;
 callers must simulate the full catch-up against their receiver's selected head.
 
 ## Child positions

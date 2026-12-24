@@ -16,9 +16,9 @@ import {Proxy} from "src/conduit/Proxy.sol";
 ///      is refused by `_createConduit`. Deploying one conduit on Era and on Shasta is
 ///      still open: see [todo](../../../../../docs/todo.md#2-chain-checks-before-mainnet).
 ///
-/// @dev zksolc 1.5.17 over era-solc 0.8.28-1.0.2 builds `Proxy` and every contract a
-///      transceiver needs. `BitcoinDerive` is split from `AddressDerive` for this: EraVM has no
-///      `ripemd160`, and zksolc rejects a compilation unit that contains it at all.
+/// @dev `BitcoinDerive` is split from `AddressDerive` so zksolc can build a transceiver: EraVM has
+///      no `ripemd160`, and zksolc rejects a compilation unit that contains it at all. The compiler
+///      versions checked are in [todo](../../../../../docs/todo.md#3-infrastructure).
 ///
 /// @dev Not a `TransceiverBase`: a mixin that did inherit it would meet every transceiver base's
 ///      own overrides in a diamond. Each transceiver overrides `_conduitAt`, in both

@@ -293,7 +293,7 @@ replaces the default with no floor, and sizing it is the sender's job: a deliver
 gas reverts whole, and every provider in scope lets anyone retry it at a higher limit
 ([provider-research §1](https://github.com/crossecute/research/blob/main/protocol/provider-research.md#1-what-each-transport-guarantees-about-replay)).
 The optional CCIP V3 attribute uses zero gas to select the bounded protocol default;
-its legacy V2 attribute retains its existing gas semantics. Wormhole
+the V2 attribute uses its gas value as given. Wormhole
 requires one of its two attributes: the signed quote, whose gas limit of zero means the
 default, or publish-only, which pays no relay provider and so names no gas. A binding MUST answer `supportsAttribute`
 honestly, and a gateway that refuses an attribute it does not know is behaving correctly.

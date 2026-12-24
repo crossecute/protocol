@@ -105,8 +105,8 @@ Verification and replay:
   call from the local address matching `sourceTransmitter` grants no authority to
   `execute`, `commit`, `cancel`, or `revokeGateway`. Protected self-calls must run
   within verified signed execution or bootstrap setup calls, or through `finalize` of a
-  commitment established by signed authorization. Existing
-  function-specific checks still apply.
+  commitment established by signed authorization.
+  Function-specific checks still apply.
 - **D10.** Each receiver starts Merkle execution at `nextNonce = 0` and requires `leaf.localNonce == nextNonce` for a
   new execution. It records the execution ID, which excludes delivery attributes, and
   advances before external calls. It rejects overflow and rolls both writes back if
@@ -249,7 +249,7 @@ and use the separately supplied leaf and proof.
 ### Q2. Leaf and tree encoding
 
 What fields and byte encoding define an execution leaf? How does it commit to the ordered
-calls with the existing EVM `Call[]` codec, and how are leaves and internal nodes hashed? Specify proof ordering and the single-leaf tree.
+calls with the EVM `Call[]` codec, and how are leaves and internal nodes hashed? Specify proof ordering and the single-leaf tree.
 
 Frame the leaf with
 `abi.encode(destination, localNonce, validAfter, deadline, callPayload, attributes)`.
@@ -269,7 +269,7 @@ Cases:
   preserves the execution ID.
 - **Q2.2** An empty replacement leaf carries the normal encoding of an empty `Call[]`.
 - **Q2.3** The leaf hash includes the exact encoded call payload bytes. A call to `commit`
-  still takes the existing commitment hash for the batch to be finalized later.
+  still takes the commitment hash for the batch to be finalized later.
 - **Q2.4** The destination is ERC-7930 bytes: `Erc7930.parseStrict`, eip155 only, a 20-byte
   address. The full destination bytes are included in the leaf encoding.
 - **Q2.5** The signed `registerRoot` selector identifies Merkle execution. #109 owns
@@ -543,7 +543,7 @@ Cases:
 - **O1.** Resolved in D9. Signed receivers derive execution authority from verified
   Safe authorization, including previously approved commitments. Equality with the
   source transmitter address grants no authority to a bare destination call.
-- **O2.** Resolved in D9. Signed provider delivery retains the existing gateway, origin
+- **O2.** Resolved in D9. Signed provider delivery keeps the gateway, origin
   and sender checks and always routes to the signed verifier.
 - **O3.** Standalone send fee drain. Whoever executes a fully signed Safe transaction
   controls the bytes after the threshold entries (#117). LayerZero and CCIP price the
@@ -693,7 +693,7 @@ checks the supplied `SignedBootstrap` against that selection, then sends it thro
 OFT so that `composeFrom` remains the conduit. The factory builds the same bytes for quote and
 send: `abi.encode(SIGNED_BOOTSTRAP, LzOftMessage.Bootstrap, sourceChainId, signedBody)`, where
 `SIGNED_BOOTSTRAP = uint256(keccak256("crossecute.layerzero-oft.signed-bootstrap.v1"))` and
-`signedBody = abi.encode(SignedBootstrap)`. The header's legacy `calls` field is empty and
+`signedBody = abi.encode(SignedBootstrap)`. The header's `calls` field is empty and
 ignored for signed initialization; the body's `setupCalls` supply setup.
 The destination checks `ChainKey.forEvm(sourceChainId) == homeChainKey`, the local OFT's route
 proof, endpoint, source eid, current peer and route-bound conduit derivation. It arms with no
@@ -767,7 +767,7 @@ These cases follow from the items above and are not in the acceptance criteria:
   direct submission;
 - bare calls to `execute`, `commit`, `cancel`, and `revokeGateway` from the matching local
   transmitter address revert and leave receiver state unchanged. Verified signed execution
-  and finalization of a signed commitment retain their existing effects;
+  and finalization of a signed commitment take effect as usual;
 - a signed DELEGATECALL dispatch rejects (Q1.1);
 - replay through the same Safe and transmitter addresses on another chain (Q4.2);
 - non-canonical calldata and ERC-7930 encodings (Q1.4, Q2.4);
@@ -782,8 +782,7 @@ These cases follow from the items above and are not in the acceptance criteria:
   delivery reverts;
 - verified standalone messages and Merkle leaves self-call `commit`, `cancel`, and
   `revokeGateway` through provider and direct delivery. Invalid signatures leave
-  commitments and gateway roles unchanged. Anyone can finalize an outstanding commitment
-  under the existing rules. A revoked gateway fails delivery even with valid signatures,
+  commitments and gateway roles unchanged. Anyone can finalize an outstanding commitment. A revoked gateway fails delivery even with valid signatures,
   and the same authorization can still be submitted directly;
 - leaves calling #109's update entry point and `finalize` (Q2.10, O6);
 - a provider accepts a relay whose destination call later runs out of gas. The source

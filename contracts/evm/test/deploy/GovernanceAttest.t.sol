@@ -8,8 +8,8 @@ import {PlaceholderGovernancePayloads} from "test/deploy/PlaceholderGovernancePa
 import {skipUnderCoverage} from "test/deploy/TestGovernance.sol";
 
 /// @notice Holds the forge-attest configs for the governance payloads to the files the script writes.
-///         forge-attest skips files under forge's `out/` when it checks that a run's every file is
-///         claimed or unclaimed, so that set is checked here.
+///         A file the script writes and the config does not claim fails here before it fails the
+///         `governance-attest` workflow.
 contract GovernanceAttestTest is Test {
     string internal constant RELEASE = "deploy/governance.attest.toml";
     string internal constant PLACEHOLDER = "test/deploy/config/governance-placeholder.attest.toml";

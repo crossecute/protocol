@@ -55,7 +55,7 @@ reports must be satisfiable by that default sending path and the deployed verifi
 `setCcipPolicy(sourceSelector, abi.encode(sourceSender), policy)` updates exactly one
 source selector and sender pair. The source selector and sender must be nonzero, and the
 sender must have the canonical 32-byte EVM encoding. This setter does not authorize the
-sender: existing home-origin, transmitter/counterpart, gateway-role, and replay checks
+sender: home-origin, transmitter/counterpart, gateway-role, and replay checks
 still apply when the message arrives.
 
 A receiver accepts policy changes from its authenticated source transmitter or itself,
