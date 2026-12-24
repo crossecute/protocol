@@ -9,7 +9,7 @@ The pinned provider forks and package consumer tests run separately.
 
 ## Collect the signatures
 
-Use the candidate SDK's [signed bundle and Safe Queue guide](https://github.com/crossecute/sdk/blob/main/docs/usage.md#propose-confirm-and-export-through-safe-queue)
+Use the candidate SDK's [signed bundle and Safe Queue guide](https://github.com/crossecute/sdk/blob/main/docs/forge-attest.md#propose-confirm-and-export-through-safe-queue)
 to prepare a standalone send and a one-leaf Merkle registration, each with the target's
 harmless call and an unused source Safe nonce. Read the receiver's `nextNonce()` when
 building the leaf and set a validity window that covers the test. The operators can use a

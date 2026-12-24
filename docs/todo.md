@@ -99,7 +99,7 @@ and trust assumptions.
   [signed dispatch gas guidance](benchmarks/safe-signed-dispatch-measurements.md#delivery-gas-decision)
   to simulate the exact delivery, check the lane's configured payload limit, and quote the fee.
 - **Published leaves need an archive that runs.** The [SDK Merkle package](https://github.com/crossecute/sdk/pull/13)
-  and the guard tests check the same three-leaf publication vector. The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/usage.md#archive-guard-evidence) stores the
+  and the guard tests check the same three-leaf publication vector. The SDK's [evidence archive](https://github.com/crossecute/sdk/blob/main/docs/evidence-archive.md#archive-guard-evidence) stores the
   guard's `LeafPublished` logs, and `EvidenceSource.publication` and `crossecute archive leaf` recover
   the ordered leaves from them and build proofs and delivery calldata. We run one archive instance for
   the Ethereum source guard from the SDK's `examples/archive-operator` template before any Safe
