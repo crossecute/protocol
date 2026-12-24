@@ -1,10 +1,9 @@
 # Safe authority signature gas benchmark
 
-Measured 2026-11-13 using the existing #107/#108 destination verifier in the #109
-planning checkout. This does not implement #109 contracts or select graph bounds.
-All 43 configurations passed verification and wrong-digest rejection controls.
+Measured 2026-11-13 on the #108 destination verifier, before linked authority updates
+were implemented. All 43 configurations passed verification and wrong-digest rejection controls.
 
-Current source update execution, atomic catch-up and production-Paris receiver
+Source update execution, atomic catch-up and production-Paris receiver
 measurements are in [updates.md](updates.md).
 
 For the [16-owner transfer-size comparison](analysis-16.md), see its separate table.
@@ -68,7 +67,7 @@ and N-K direct EOAs. Each child has N EOA owners. Actual EOA signature count is
   calldata byte). Its cold-plus-intrinsic sum is an illustrative metric, not a mined
   transaction estimate; call-wrapper overhead and modern fork/chain data pricing
   differ. No ETH/USD or L2 fee claim is made.
-- This is the optimized existing verifier, not native Safe execTransaction and not
+- This is the #108 verifier, not native Safe execTransaction and not
   a benchmark of linked updates, child transition proofs or selected-graph caching.
   Trees only: shared-child repeated proofs, cyclic stored state, cache/reference
   proofs, low-threshold wide graphs and adversarial maximum payloads are unmeasured.

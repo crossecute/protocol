@@ -1,7 +1,7 @@
 # Transfer wire sizing with 16 owners per Safe
 
 Measured 2026-11-13. D87 selects 16 immediate owners per Safe, with no aggregate
-entry cap; this analysis is retained with the 32-owner comparison. Same existing
+entry cap; this analysis is retained with the 32-owner comparison. Same
 standalone signed wire ABI, Base/EVM destination,
 initialized receiver, empty provider attributes, one ERC-20 transfer, unique EOA
 fixture keys and inline nested signatures as the [32-owner analysis](analysis-32.md).
@@ -27,7 +27,7 @@ per Safe, three such full children fit at 9,600 bytes and four do not at 11,712.
 A 16-owner cap makes these full-width examples smaller but still cannot guarantee
 relayability without checking the exact message and pathway configuration.
 
-These are actual ABI-serialized lengths; existing verifier-call calldata lengths
+These are actual ABI-serialized lengths; verifier-call calldata lengths
 in results.csv are different. Proofs used for size serialization authenticate the
 benchmark digest, not the separately encoded transfer; real signatures over the
 transfer digest have the same encoded length. Native/token transfers execute from

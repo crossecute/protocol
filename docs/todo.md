@@ -241,7 +241,6 @@ The signature-enabled transmitter and receiver
 - **Live validation of authority updates.** The archive that holds their evidence is the one in
   [§3](#3-infrastructure). Live-provider validation is tracked in the
   [authority verification plan](planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work).
-
 - **Fraxtal as a signed home** ([#169](https://github.com/crossecute/protocol/issues/169)). It has
   no Safe 1.5.0, so a Safe there cannot use signed mode. Its receivers can verify a signed
   operation from a supported home.
