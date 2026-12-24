@@ -1,6 +1,6 @@
 {
   "name": "@crossecute/protocol",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Crossecute protocol interfaces, libraries and ABIs for integrators",
   "keywords": [
     "crossecute",
