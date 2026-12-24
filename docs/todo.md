@@ -94,7 +94,8 @@ and trust assumptions.
   `TransceiverExtension` variants, with any required libraries linked. zksolc 1.5.18, with ZKsync's solc
   0.8.28-1.0.2, compiles the zkSync transceivers and extensions (checked by hand 2026-10-19).
   zksolc 1.5.15, with 0.8.28-1.0.1, compiles `ChainRegistry` (2026-10-20, #82), but not
-  `VmDeriver`, whose Bitcoin schemes use `ripemd160`. CI runs neither.
+  `VmDeriver`, whose Bitcoin schemes use `ripemd160`. CI runs neither. Tron's remaining checks
+  are in [#66](https://github.com/crossecute/protocol/issues/66).
 - **Size and price signed delivery per live lane.** Use the
   [signed dispatch gas guidance](benchmarks/safe-signed-dispatch-measurements.md#delivery-gas-decision)
   to simulate the exact delivery, check the lane's configured payload limit, and quote the fee.
@@ -105,8 +106,6 @@ and trust assumptions.
   the Ethereum source guard from the SDK's `examples/archive-operator` template before any Safe
   activates. Its schedule, its backups and a second independent copy remain to be set up. See
   [Merkle leaf publication](safe/safe-guard-design.md#merkle-leaf-publication).
-- **`_ownerSignatures` coverage lives in the guard project.** Its child approval tests cover the
-  policy-engine fork's signature helper. See the [guard dependency pins](../contracts/safe-guard/README.md#pins).
 - **Wormhole publish-only messages need a deliverer.** A multisig cannot carry a relay
   provider's quote, which expires an hour after it is issued (deploy/CHECKS.md), so its
   Wormhole sends and bootstraps take the publish-only attribute: the transaction publishes
@@ -143,11 +142,6 @@ and trust assumptions.
   LayerZero and CCIP, are a default to confirm: they must be two providers that reach every
   chain from the home, which rules out both OP Stack providers, and Wormhole until its
   deliverer exists.
-- **Dependency pins.** CI uses Foundry 1.8.1. The EVM project pins solc and Paris
-  compiler settings in `foundry.toml` and uses OpenZeppelin 5.4.0. Any OpenZeppelin
-  upgrade must keep the `EnumerableSet` dependency chain compatible with Paris. In
-  OpenZeppelin 5.5.0, `Arrays` uses the Cancun-only `mcopy` instruction.
-
 - **A check that a deployment is the one to mark live.** Before `markLive`, the proposers read
   code at the predicted address, the implementation's code hash, `owner()`, `chainRegistry()`,
   `messageProvider()`, and the proxy's implementation slot, with an RPC the deployer does not control
@@ -244,10 +238,22 @@ The signature-enabled transmitter and receiver
 - **Signed OFT deployment validation.** Bootstrap, dispatch and authority relay are implemented;
   each intended OFT lane still needs the [signed-route checks](../contracts/evm/deploy/CHECKS.md#signed-layerzero-oft-routes)
   for zero-amount compose compatibility, exact gas/fees, payload limits and receiver authority pins.
-- **Authority archive operation and live validation.** The SDK executes authority updates and
-  archives their evidence. Scheduling `archive sync` for the Ethereum source guard, independent backups
-  and live-provider validation are tracked in the
+- **Live validation of authority updates.** The archive that holds their evidence is the one in
+  [§3](#3-infrastructure). Live-provider validation is tracked in the
   [authority verification plan](planning/safe-authority-verification-review.md#implementation-coverage-and-remaining-work).
+
+- **Fraxtal as a signed home** ([#169](https://github.com/crossecute/protocol/issues/169)). It has
+  no Safe 1.5.0, so a Safe there cannot use signed mode. Its receivers can verify a signed
+  operation from a supported home.
+- **Passkey owners** ([#146](https://github.com/crossecute/protocol/issues/146)). A receiver accepts
+  EOA and nested-Safe owners only, so a Safe with a passkey (WebAuthn) owner cannot use signed
+  mode. Deferred past the first release.
+
+## 7. A provider per destination
+
+A conduit uses one provider for every destination. Whether one transmitter can use a different
+provider for each, with every receiver still at its address, is an open design question
+([#205](https://github.com/crossecute/protocol/issues/205)).
 
 ## CCIP 2.0 production enablement
 
