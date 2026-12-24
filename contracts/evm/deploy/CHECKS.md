@@ -565,7 +565,7 @@ Run from `contracts/evm` with RPCs that can serve account state at these heights
 ```sh
 ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
 FRAXTAL_RPC_URL=https://rpc.frax.com \
-ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
+ARBITRUM_RPC_URL=https://arb-mainnet.g.alchemy.com/public \
 ETH_FORK_BLOCK=26452787 FRAXTAL_FORK_BLOCK=44161882 ARBITRUM_FORK_BLOCK=525772439 \
 forge test --match-contract '^(LzDvnForkTest|LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -617,7 +617,7 @@ on each, so Fraxtal's deterministic deployer holds for it too. Delivery gas is i
 ```sh
 ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
 FRAXTAL_RPC_URL=https://rpc.frax.com \
-ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
+ARBITRUM_RPC_URL=https://arb-mainnet.g.alchemy.com/public \
 ETH_FORK_BLOCK=26458714 FRAXTAL_FORK_BLOCK=44198047 ARBITRUM_FORK_BLOCK=526037294 \
 forge test --match-contract '^(LzOftForkTest|LzOftForkDeliveryGasTest)$' -vv
 ```
@@ -640,7 +640,7 @@ Run from `contracts/evm` with RPCs that serve state at these heights.
 ```sh
 ETH_RPC_URL=https://mainnet.gateway.tenderly.co \
 FRAXTAL_RPC_URL=https://rpc.frax.com \
-ARBITRUM_RPC_URL=https://arbitrum.gateway.tenderly.co \
+ARBITRUM_RPC_URL=https://arb-mainnet.g.alchemy.com/public \
 ETH_FORK_BLOCK=26452948 FRAXTAL_FORK_BLOCK=44163272 ARBITRUM_FORK_BLOCK=525780069 \
 forge test --match-contract LzOftSignedForkTest -vv
 ```
