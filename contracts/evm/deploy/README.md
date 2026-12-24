@@ -327,13 +327,11 @@ At release:
 Do not run `--attest` with this config: it proposes every claim at once, so files 3 and 5 would
 be queued alongside file 1.
 
-forge-attest v1.4.1 has two limits here:
-
-- It runs `forge` at the clone's root. `producer_setup` copies `contracts/evm` there and
-  `contracts/safe-guard/src` beside it, so every source path relative to the project root is a
-  checkout's, and the files are byte for byte the ones a checkout writes.
-- It does not require every file under forge's `out/` to be claimed. `GovernanceAttestTest`
-  checks that the script writes exactly the files both configs name.
+forge-attest runs `forge` at the clone's root. `producer_setup` copies `contracts/evm` there and
+`contracts/safe-guard/src` beside it, so every source path relative to the project root is a
+checkout's, and the files are byte for byte the ones a checkout writes. The run fails if the script
+writes a file no claim covers. `GovernanceAttestTest` checks the same in `forge test`, and that
+both configs name the same files.
 
 [`governance-placeholder.attest.toml`](../test/deploy/config/governance-placeholder.attest.toml)
 is the same config on placeholder inputs, anvil's public test accounts as owner and deployer,
