@@ -2,7 +2,7 @@
 
 The naming rules for `crossecute/protocol` and the `crossecute/sdk` that tracks it, followed by a file-by-file reference of the code. Each file has one sentence on what it is. Each function that another file calls, or that a user can call, has a row saying what it does, who calls it, and whether a user calls it. New functions follow the rules below, and a rename that breaks a rule is a bug in the rename.
 
-Part 1 holds the rules and a glossary. Part 2 is the protocol. Part 3 is the SDK as of `@crossecute/sdk` 0.7.3. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
+Part 1 holds the rules and a glossary. Part 2 is the protocol. Part 3 is the SDK as of `@crossecute/sdk` 0.8.0. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
 
 ## How to read the tables
 
@@ -457,8 +457,8 @@ Interface of a signed receiver's selected authority and the authenticated update
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `submitAuthority(evidence, newGraph, childUpdates)`<br>_external_ | Verifies and applies the next signed update, a successor of the stored head. Implemented in: ReceiverAuthorityTemplate, SignedReceiver. | SDK ABI trim list; also tests | Yes via interface (state-changing) |
-| `submitAuthorityBatch(submissions)`<br>_external_ | Applies consecutive authority submissions atomically. Implemented in: ReceiverAuthorityTemplate, SignedReceiver. | SDK ts/authority.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes via interface (state-changing) |
-| `selection()`<br>_external view_ | The receiver's selected update head and authority hash. Implemented in: ReceiverAuthorityTemplate. | SignedReceiver.authorityGraph, SDK ts/authority.receiverAuthoritySelection, SDK ABI trim list; also tests | Yes via interface (read-only) |
+| `submitAuthorityBatch(submissions)`<br>_external_ | Applies consecutive authority submissions atomically. Implemented in: ReceiverAuthorityTemplate, SignedReceiver. | SDK ts/authorityRelay.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes via interface (state-changing) |
+| `selection()`<br>_external view_ | The receiver's selected update head and authority hash. Implemented in: ReceiverAuthorityTemplate. | SignedReceiver.authorityGraph, SDK ts/authorityRelay.receiverAuthoritySelection, SDK ABI trim list; also tests | Yes via interface (read-only) |
 | `graph(authorityHash)`<br>_external view_ | The stored authority graph for a graph hash. Implemented in: ReceiverAuthorityTemplate. | ReceiverAuthorityTemplate.graph, SDK ABI trim list; also tests | Yes via interface (read-only) |
 | `record(recordHash)`<br>_external view_ | The stored Safe authority record for a record hash. Implemented in: ReceiverAuthorityTemplate. | ReceiverAuthorityTemplate.record, SDK ABI trim list; also tests | Yes via interface (read-only) |
 
@@ -490,11 +490,11 @@ Abstract base that gives a signed receiver the shared authority entry points ove
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `_authority()`<br>_internal view_ | Returns the ERC-7201 namespaced authority storage. | ReceiverAuthorityTemplate.selection, ReceiverAuthorityTemplate.graph, ReceiverAuthorityTemplate.record, ReceiverAuthorityTemplate._seedAuthority, ReceiverAuthorityTemplate._applyAuthorityBatch, ReceiverAuthorityTemplate._applyAuthority, SignedReceiver.initializeSigned, SignedReceiver._onSignedMessage, SignedReceiver._requireEvidence, SignedReceiver.authorityRecords | No |
-| `selection()`<br>_public view_ | The selected update head and authority hash. Declared in: IReceiverAuthority. | SignedReceiver.authorityGraph, SDK ts/authority.receiverAuthoritySelection, SDK ABI trim list; also tests | Yes, anyone (read-only) |
+| `selection()`<br>_public view_ | The selected update head and authority hash. Declared in: IReceiverAuthority. | SignedReceiver.authorityGraph, SDK ts/authorityRelay.receiverAuthoritySelection, SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `graph(authorityHash)`<br>_public view_ | The stored graph for a hash. Declared in: IReceiverAuthority. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `record(recordHash)`<br>_public view_ | The stored record for a hash. Declared in: IReceiverAuthority. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `submitAuthority(evidence, newGraph, childUpdates)`<br>_external_ | Applies one authority submission. Declared in: IReceiverAuthority. | SDK ABI trim list; also tests | Yes, anyone (state-changing) |
-| `submitAuthorityBatch(submissions)`<br>_external_ | Applies a batch of authority submissions. Declared in: IReceiverAuthority. | SDK ts/authority.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes, anyone (state-changing) |
+| `submitAuthorityBatch(submissions)`<br>_external_ | Applies a batch of authority submissions. Declared in: IReceiverAuthority. | SDK ts/authorityRelay.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes, anyone (state-changing) |
 | `_applyAuthorityBatch(args)`<br>_internal_ | Runs the batch path after the context-idle check. | ReceiverAuthorityTemplate.submitAuthorityBatch, SignedReceiver.submitAuthorityBatch | No |
 | `_applyAuthority(args)`<br>_internal_ | Runs the single-submission path after the context-idle check. | ReceiverAuthorityTemplate.submitAuthority, SignedReceiver.submitAuthority | No |
 | `_recognitionPins()`<br>_internal view_ | Hook returning the immutable guard and MultiSendCallOnly addresses used to recognize source calls. Overrides or is overridden in: SignedReceiver. | ReceiverAuthorityTemplate._authorityContext; also tests | No |
@@ -530,7 +530,7 @@ Destination-side base that holds one receiver per transmitter per destination, r
 | `cancel(commitment)`<br>_ICancel · external_ | Withdraws an approval. Implemented in: ReceiverBase. | TransmitterBase.cancellationCall; also tests | Yes via interface (state-changing) |
 | `execute(calls)`<br>_IExecute · external payable_ | Runs a call array immediately with no hash comparison. Implemented in: ReceiverBase. | tests only | Yes via interface (state-changing) |
 | `initialize(sourceTransmitter, homeOrigin, calls)`<br>_IReceiverInit · external_ | Binds a new receiver to its transmitter and home origin and runs its bootstrap calls; what a transceiver needs from the receiver it creates. Implemented in: LzOftReceiver, LzReceiver, OpStackReceiver, ProviderReceiver, ReceiverBase. | TransceiverBase._conduitInitializer, ProviderTransceiver._conduitInitializer, OpStackInteropTransceiver._conduitInitializer; also tests | Yes via interface (state-changing) |
-| `isSourceTransmitter(conduit)`<br>_ReceiverBase · public view_ | Whether an address is the transmitter this receiver was created for. | ReceiverBase.isAuthorizedCaller, ReceiverBase._authenticateSource, CcipReceiver._authorizeCcipPolicyChange, SDK ts/authority.planAuthorityCatchUp, SDK ABI trim list; also tests | Yes, anyone (read-only) |
+| `isSourceTransmitter(conduit)`<br>_ReceiverBase · public view_ | Whether an address is the transmitter this receiver was created for. | ReceiverBase.isAuthorizedCaller, ReceiverBase._authenticateSource, CcipReceiver._authorizeCcipPolicyChange, SDK ts/authorityRelay.planAuthorityCatchUp, SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `isAuthorizedCaller(conduit)`<br>_ReceiverBase · public view_ | Whether an address may drive this receiver: the receiver itself (a payload it is executing) or its source transmitter. Overrides or is overridden in: SignedReceiver. | ReceiverBase.onlySourceTransmitter, SignedReceiver.isAuthorizedCaller, CcipReceiver._authorizeCcipPolicyChange; also tests | Yes, anyone (read-only) |
 | `onlySourceTransmitter()`<br>_ReceiverBase · modifier_ | Modifier that reverts `NotSourceTransmitter` unless the caller passes `isAuthorizedCaller`. | ReceiverBase.revokeGateway, ReceiverBase.commit, ReceiverBase.cancel, ReceiverBase.execute | No (modifier) |
 | `initialize(sourceTransmitter_, homeOrigin_, calls)`<br>_ReceiverBase · external_ | Binds the receiver to its transmitter and runs the payload it was created for. Declared in: IReceiverInit. | TransceiverBase._conduitInitializer, ProviderTransceiver._conduitInitializer, OpStackInteropTransceiver._conduitInitializer; also tests | Yes, gated by initializer (state-changing) |
@@ -564,7 +564,7 @@ Receiver that can be created in signed mode: its bootstrap seeds the source auth
 | `constructor`<br>_constructor_ | Sets the immutable source-authority guard and MultiSendCallOnly pins (both zero or both set). Overrides or is overridden in: CcipReceiver, HyperlaneReceiver, LzOftReceiver, LzReceiver, OpStackInteropReceiver, OpStackReceiver. | ProviderReceiver.constructor, CcipReceiver.constructor, HyperlaneReceiver.constructor, LzOftReceiver.constructor, LzReceiver.constructor, OpStackInteropReceiver.constructor, OpStackReceiver.constructor, WormholeReceiver.constructor; also tests | No (constructor) |
 | `initializeSigned(sourceChainId, owner, body)`<br>_external_ | Validates and stores the source authority the bootstrap carried, then runs its setup calls. Declared in: ISignedReceiverInit. | TransceiverBase._signedBootstrapInbound, LzOftConduitFactory._createSignedReceiver, SDK ABI trim list; also tests | Yes, gated by nonReentrant (state-changing) |
 | `submitAuthority(evidence, newGraph, childUpdates)`<br>_external_ | Verifies and applies the next signed authority update (nonReentrant). Declared in: IReceiverAuthority. | SDK ABI trim list; also tests | Yes, gated by nonReentrant (state-changing) |
-| `submitAuthorityBatch(submissions)`<br>_external_ | Applies consecutive authority submissions atomically (nonReentrant). Declared in: IReceiverAuthority. | SDK ts/authority.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes, gated by nonReentrant (state-changing) |
+| `submitAuthorityBatch(submissions)`<br>_external_ | Applies consecutive authority submissions atomically (nonReentrant). Declared in: IReceiverAuthority. | SDK ts/authorityRelay.submitAuthorityBatchCalldata, SDK ABI trim list; also tests | Yes, gated by nonReentrant (state-changing) |
 | `_recognitionPins()`<br>_internal view_ | Returns the pinned guard and MultiSendCallOnly addresses. Overrides or is overridden in: ReceiverAuthorityTemplate. | ReceiverAuthorityTemplate._authorityContext; also tests | No |
 | `_authoritySource()`<br>_internal view_ | Returns the receiver's source chain id and owner Safe. Overrides or is overridden in: ReceiverAuthorityTemplate. | ReceiverAuthorityTemplate._seedAuthority, ReceiverAuthorityTemplate._authorityContext, SignedReceiver._onSignedMessage; also tests | No |
 | `_requireAuthorityContextIdle()`<br>_internal view_ | Blocks authority changes while an application execution or initialization holds the reentrancy lock. Overrides or is overridden in: ReceiverAuthorityTemplate. | ReceiverAuthorityTemplate._applyAuthorityBatch, ReceiverAuthorityTemplate._applyAuthority; also tests | No |
@@ -593,8 +593,8 @@ Interfaces for a transmitter in signed mode: the owner's calls plus the permissi
 | `bootstrap(payload, attributes)`<br>_ISignedTransmitter · external payable_ | Sends receiver setup together with the guard's selected authority head and graph (payload body is an encoded signed bootstrap). Implemented in: SignedTransmitter. | SignedReceiver.initializeSigned, SignedTransmitter.bootstrap, CrossecuteGuard._isStaged, SignedDispatch.bootstrapCalldataSigned, SDK ts/signed.bootstrapCalldataSigned, SDK ABI trim list; also tests | Yes via interface (state-changing) |
 | `quoteMessageSigned(evidence)`<br>_ISignedTransmitter · external view_ | Prices a signed standalone message. Implemented in: SignedTransmitter. | SDK ABI trim list; also tests | Yes via interface (read-only) |
 | `registerRoot(root)`<br>_ISignedTransmitter · external_ | Owner registers an authorized Merkle root so anyone can later relay its leaves. Implemented in: SignedTransmitter. | SignedDispatchCalls.registeredRoot, CrossecuteGuard._afterOwnerPolicyCheck, CrossecuteGuard._afterModulePolicyCheck, SignedDispatch.registerRootCalldata, SDK ts/signed.registerRootCalldata, SDK ABI trim list; also tests | Yes via interface (state-changing) |
-| `relayAuthority(recipient, submission, attributes)`<br>_ISignedTransmitter · external payable_ | Anyone relays a published authority submission to the conduit's receiver, paying the fee; retries allowed. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authority.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes via interface (state-changing) |
-| `quoteAuthority(recipient, submission, attributes)`<br>_ISignedTransmitter · external view_ | Prices the same authority relay. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authority.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes via interface (read-only) |
+| `relayAuthority(recipient, submission, attributes)`<br>_ISignedTransmitter · external payable_ | Anyone relays a published authority submission to the conduit's receiver, paying the fee; retries allowed. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authorityRelay.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes via interface (state-changing) |
+| `quoteAuthority(recipient, submission, attributes)`<br>_ISignedTransmitter · external view_ | Prices the same authority relay. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authorityRelay.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes via interface (read-only) |
 | `relayLeaf(registrationEvidence, leaf, proof)`<br>_ISignedTransmitter · external payable_ | Anyone pays to transmit one unused leaf authorized by a registered root and its signed registration. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SignedDispatch.relayLeafCalldata, SDK ts/signed.relayLeafCalldata, SDK ABI trim list; also tests | Yes via interface (state-changing) |
 | `quoteLeaf(registrationEvidence, leaf, proof)`<br>_ISignedTransmitter · external view_ | Prices the relay of a registration, leaf and proof, with the same validation as `relayLeaf`. Implemented in: SignedTransmitter. | SignedTransmitter._refundTo, SDK ABI trim list; also tests | Yes via interface (read-only) |
 | `isRootRegistered(root)`<br>_ISignedTransmitter · external view_ | Whether the owner registered a root on this transmitter. Implemented in: SignedTransmitter. | SDK ABI trim list; also tests | Yes via interface (read-only) |
@@ -658,12 +658,12 @@ Transmitter that can be created in signed mode: every owner send carries the own
 | `_quoteSignedBootstrap(chainKey, bytes, body, attributes)`<br>_internal view_ | Hook that prices a signed bootstrap; bindings with their own transport override it. Overrides or is overridden in: LzOftTransmitter. | SignedTransmitter.bootstrap, SignedTransmitter.quoteBootstrap | No |
 | `_sendSignedBootstrap(chainKey, bytes, body, attributes, fee)`<br>_internal_ | Hook that sends a signed bootstrap through the transceiver by default; OFT conduits send from the conduit. Overrides or is overridden in: LzOftTransmitter. | SignedTransmitter.bootstrap | No |
 | `relayLeaf(registrationEvidence, leaf, proof)`<br>_external payable_ | Permissionless relay of one registered leaf, with a lock, used-leaf mark and balance check against reentrancy. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SignedDispatch.relayLeafCalldata, SDK ts/signed.relayLeafCalldata, SDK ABI trim list; also tests | Yes, anyone (state-changing) |
-| `relayAuthority(recipient, submission, attributes)`<br>_external payable_ | Permissionless relay of a published authority update to the receiver. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authority.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes, anyone (state-changing) |
+| `relayAuthority(recipient, submission, attributes)`<br>_external payable_ | Permissionless relay of a published authority update to the receiver. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authorityRelay.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes, anyone (state-changing) |
 | `quoteMessageBreakdown(recipient, payload, attributes)`<br>_public view_ | Quotes the unsigned send path, reverting in signed mode. Overrides or is overridden in: TransmitterBase. | TransmitterBase.sendMessage, TransmitterBase.quoteMessage; also tests | Yes, anyone (read-only) |
 | `quoteBootstrap(payload, attributes)`<br>_public view_ | Quotes a bootstrap in either mode, validating and pricing a signed one's graph. Overrides or is overridden in: TransmitterBase. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `quoteMessageSigned(evidence)`<br>_external view_ | Builds the signed standalone payload from supplied evidence and returns its fee. Declared in: ISignedTransmitter. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `quoteLeaf(registrationEvidence, leaf, proof)`<br>_external view_ | The fee for relaying a given registration, leaf and proof. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SDK ABI trim list; also tests | Yes, anyone (read-only) |
-| `quoteAuthority(recipient, submission, attributes)`<br>_external view_ | Prices the authority relay. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authority.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes, anyone (read-only) |
+| `quoteAuthority(recipient, submission, attributes)`<br>_external view_ | Prices the authority relay. Declared in: ISignedTransmitter. | SignedTransmitter._refundTo, SDK ts/authorityRelay.buildAuthorityRelayProposal, SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `_refundTo()`<br>_internal view_ | Sends provider refunds to whoever funds a leaf or authority relay; other entry points keep refunds. Overrides or is overridden in: OutboundBase, TransmitterBase. | HyperlaneTransmitter._sendMessage, HyperlaneTransmitter._quoteMessage, LzOftTransmitter._sendMessage, LzTransmitter._sendMessage, WormholeTransmitter._sendMessage; also tests | No |
 | `isSigned()`<br>_external view_ | Whether this transmitter is in signed mode. Declared in: ISignedTransmitterInit. | TransceiverBase._isSignedConduit, LzOftConduitFactory._bootstrap, LzOftConduitFactory.isSigned, SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `isRootRegistered(root)`<br>_external view_ | Whether the owner registered a root on this transmitter. Declared in: ISignedTransmitter. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
@@ -721,7 +721,7 @@ The per-user conduit on the home chain and source-side entry point (ERC-7786 `se
 | `_sendFundedMessage(recipient, payload, attributes, providerFee, crossecuteFee)`<br>_TransmitterBase · internal_ | Requires the balance to cover provider and Crossecute fees, pays the Crossecute fee to the treasury, emits `MessageSent` and sends. | SignedTransmitter._sendStandalone, TransmitterBase.sendMessage | No |
 | `_crossecuteFee(providerFee)`<br>_TransmitterBase · internal pure_ | Crossecute fee for a provider fee, by default one tenth of it; bindings can override. Overrides or is overridden in: OpStackTransmitterBase. | SignedTransmitter._sendStandalone, SignedTransmitter.quoteMessageSigned, TransmitterBase.quoteMessageBreakdown | No |
 | `supportsAttribute(bytes4)`<br>_TransmitterBase · external view_ | ERC-7786 attribute support; none by default, bindings answer for theirs. Declared in: IERC7786GatewaySource. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
-| `recipientOn(destinationChainId)`<br>_TransmitterBase · public view_ | The recipient `sendMessage` takes for this conduit on an EVM chain id, reverting until the receiver is known. | SDK ts/authority.planAuthorityCatchUp, SDK ABI trim list; also tests | Yes, anyone (read-only) |
+| `recipientOn(destinationChainId)`<br>_TransmitterBase · public view_ | The recipient `sendMessage` takes for this conduit on an EVM chain id, reverting until the receiver is known. | SDK ts/authorityRelay.planAuthorityCatchUp, SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `chainIdentifierFor(destinationChainId)`<br>_TransmitterBase · public pure_ | ERC-7930 chain identifier for an EVM chain id. | tests only | Yes, anyone (read-only) |
 | `payloadForCalls(calls)`<br>_TransmitterBase · public pure_ | Wire bytes for an EVM destination's calls. | SDK ABI trim list; also tests | Yes, anyone (read-only) |
 | `payloadForElements(elements)`<br>_TransmitterBase · public pure_ | Wire bytes for a destination's opaque elements. | tests only | Yes, anyone (read-only) |
@@ -1905,12 +1905,12 @@ Interface of the source-authority operations (activate, ownership change, select
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `publishedAuthority(sourceSafe, updateHead)`<br>_external view_ | Hash of the exact published authority submission for a source Safe and update head, or zero. | SignedTransmitterLib.authority, SDK ts/authority.AuthoritySource.publishedHash; also tests | Yes via interface (read-only) |
-| `stageUpdate(sourceSafe, currentGraph, newGraph, childUpdates, portableSignatures, nestedApprovals)`<br>_external_ | Lets anyone supply the current graph, new graph, child updates and signatures the next activation or update commits to, held for the current transaction only. Implemented in: SourceAuthorityGuard. | SDK ts/authority.authorityExecution; also tests | Yes via interface (state-changing) |
-| `activate(authorityHash)`<br>_external_ | A Safe's first authority update, signed by its quorum after installing the guard. Implemented in: SourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authority.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
-| `registerOwnershipChange(update)`<br>_external_ | First call of a one-transaction ownership change, followed by the ordered owner self-calls. Implemented in: SourceAuthorityGuard. | AuthorityUpdateEncoding.ownershipBatchData, AuthorityUpdateEncoding.decodeOwnershipBatch, AuthorityUpdateEncoding.isOwnershipBatch, CrossecuteGuard._allowedCalls, SDK ts/authority.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
-| `selectAuthority(update)`<br>_external_ | Authorizes a full authority graph replacement without changing root ownership. Implemented in: SourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authority.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
-| `selection(sourceSafe)`<br>_external view_ | A source Safe's selected authority hash and update head. Implemented in: SourceAuthorityGuard. | SignedTransmitterLib._bootstrapAuthority, SDK ts/authority.AuthoritySource.selection; also tests | Yes via interface (read-only) |
+| `publishedAuthority(sourceSafe, updateHead)`<br>_external view_ | Hash of the exact published authority submission for a source Safe and update head, or zero. | SignedTransmitterLib.authority, SDK ts/authoritySource.AuthoritySource.publishedHash; also tests | Yes via interface (read-only) |
+| `stageUpdate(sourceSafe, currentGraph, newGraph, childUpdates, portableSignatures, nestedApprovals)`<br>_external_ | Lets anyone supply the current graph, new graph, child updates and signatures the next activation or update commits to, held for the current transaction only. Implemented in: SourceAuthorityGuard. | SDK ts/authorityProposal.authorityExecution; also tests | Yes via interface (state-changing) |
+| `activate(authorityHash)`<br>_external_ | A Safe's first authority update, signed by its quorum after installing the guard. Implemented in: SourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
+| `registerOwnershipChange(update)`<br>_external_ | First call of a one-transaction ownership change, followed by the ordered owner self-calls. Implemented in: SourceAuthorityGuard. | AuthorityUpdateEncoding.ownershipBatchData, AuthorityUpdateEncoding.decodeOwnershipBatch, AuthorityUpdateEncoding.isOwnershipBatch, CrossecuteGuard._allowedCalls, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
+| `selectAuthority(update)`<br>_external_ | Authorizes a full authority graph replacement without changing root ownership. Implemented in: SourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes via interface (state-changing) |
+| `selection(sourceSafe)`<br>_external view_ | A source Safe's selected authority hash and update head. Implemented in: SourceAuthorityGuard. | SignedTransmitterLib._bootstrapAuthority, SDK ts/authoritySource.AuthoritySource.selection; also tests | Yes via interface (read-only) |
 | `executed(sourceSafe, updateHead)`<br>_external view_ | Whether an update head is a position the source Safe executed on this chain. Implemented in: SourceAuthorityGuard. | tests only | Yes via interface (read-only) |
 
 
@@ -1922,12 +1922,12 @@ Abstract guard half that holds per-Safe authority state, activation and linked u
 |---|---|---|---|
 | `constructor`<br>_constructor_ | Sets the pinned contracts the authority rules check against. Overrides or is overridden in: CrossecuteGuard. | CrossecuteGuard.constructor; also tests | No (constructor) |
 | `safePins()`<br>_external view_ | The five Safe contracts the guard recognizes, fixed at deployment. | tests only | Yes, anyone (read-only) |
-| `selection(sourceSafe)`<br>_external view_ | A source Safe's selected authority hash and update head. Declared in: ISourceAuthorityGuard. | SignedTransmitterLib._bootstrapAuthority, SDK ts/authority.AuthoritySource.selection; also tests | Yes, anyone (read-only) |
+| `selection(sourceSafe)`<br>_external view_ | A source Safe's selected authority hash and update head. Declared in: ISourceAuthorityGuard. | SignedTransmitterLib._bootstrapAuthority, SDK ts/authoritySource.AuthoritySource.selection; also tests | Yes, anyone (read-only) |
 | `executed(sourceSafe, updateHead)`<br>_external view_ | Whether an update head is a position the Safe executed on this chain. Declared in: ISourceAuthorityGuard. | tests only | Yes, anyone (read-only) |
-| `stageUpdate(sourceSafe, currentGraph, newGraph, childUpdates, portableSignatures, nestedApprovals)`<br>_external_ | Stages an update's graphs and signatures in transient storage; rejected during an owner execution, and a later stage replaces an earlier unconsumed one. Declared in: ISourceAuthorityGuard. | SDK ts/authority.authorityExecution; also tests | Yes, anyone (state-changing) |
-| `activate(bytes32)`<br>_external view_ | Call target with no effect of its own: reverts unless the guard's pre-hook already marked this Safe transaction as an activation. Declared in: ISourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authority.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
-| `registerOwnershipChange(AuthorityUpdate)`<br>_external view_ | Call target with no effect of its own: reverts unless the pre-hook marked this Safe transaction as an ownership change. Declared in: ISourceAuthorityGuard. | AuthorityUpdateEncoding.ownershipBatchData, AuthorityUpdateEncoding.decodeOwnershipBatch, AuthorityUpdateEncoding.isOwnershipBatch, CrossecuteGuard._allowedCalls, SDK ts/authority.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
-| `selectAuthority(AuthorityUpdate)`<br>_external view_ | Call target with no effect of its own: reverts unless the pre-hook marked this Safe transaction as an authority selection. Declared in: ISourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authority.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
+| `stageUpdate(sourceSafe, currentGraph, newGraph, childUpdates, portableSignatures, nestedApprovals)`<br>_external_ | Stages an update's graphs and signatures in transient storage; rejected during an owner execution, and a later stage replaces an earlier unconsumed one. Declared in: ISourceAuthorityGuard. | SDK ts/authorityProposal.authorityExecution; also tests | Yes, anyone (state-changing) |
+| `activate(bytes32)`<br>_external view_ | Call target with no effect of its own: reverts unless the guard's pre-hook already marked this Safe transaction as an activation. Declared in: ISourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
+| `registerOwnershipChange(AuthorityUpdate)`<br>_external view_ | Call target with no effect of its own: reverts unless the pre-hook marked this Safe transaction as an ownership change. Declared in: ISourceAuthorityGuard. | AuthorityUpdateEncoding.ownershipBatchData, AuthorityUpdateEncoding.decodeOwnershipBatch, AuthorityUpdateEncoding.isOwnershipBatch, CrossecuteGuard._allowedCalls, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
+| `selectAuthority(AuthorityUpdate)`<br>_external view_ | Call target with no effect of its own: reverts unless the pre-hook marked this Safe transaction as an authority selection. Declared in: ISourceAuthorityGuard. | AuthorityRecognition.recognize, CrossecuteGuard._allowedCalls, SourceAuthorityGuard._isAuthorityCall, SDK ts/authorityProposal.buildAuthorityProposal; also tests | Yes, anyone (read-only) |
 | `_executionLive(safe)`<br>_internal view_ | Hook the host guard overrides to say whether an owner execution is live for a Safe. Overrides or is overridden in: CrossecuteGuard. | CrossecuteGuard._afterOwnerPolicyCheck, CrossecuteGuard._afterModulePolicyCheck, SourceAuthorityGuard.stageUpdate | No |
 | `_activated(safe)`<br>_internal view_ | Whether a Safe has completed authority activation. | CrossecuteGuard._afterOwnerPolicyCheck; also tests | No |
 | `_authorityPreHook(safeTx)`<br>_internal_ | Pre-execution check of an owner transaction: recognizes activation, ownership change or selection, and confines other transactions of an activated Safe to calls that cannot change its owners. | CrossecuteGuard._afterOwnerPolicyCheck | No |
@@ -2146,7 +2146,7 @@ The evidence archive store: immutable, digest-checked files of one guard's logs 
 | `EvidenceArchive.logs(fromBlock, toBlock)`<br>_exported_ | The archived logs of an inclusive block range, in chain order. | archiveSource.archivedLogs, archiveSource.archiveReads, archiveSource.guardEvents, archiveSource.verifyEvidenceArchive; also tests | Yes (SDK API, through the class) |
 | `EvidenceArchive.approval(childSafe, messageHash, atOrBefore)`<br>_exported_ | The newest approval of a message hash by a child Safe that was captured at or before a block. | archiveSource.archivedApproval; also tests | Yes (SDK API, through the class) |
 
-Private helpers: `scopeDirectory`, `manifestBody`, `segmentBody`, `parseSegment`, `requireOrdered`, `EvidenceArchive.constructor`, `EvidenceArchive.segmentPath`, `EvidenceArchive.add`.
+Private helpers: `scopeDirectory`, `segmentCodec`, `requireOrdered`, `EvidenceArchive.constructor`, `EvidenceArchive.segmentPath`, `EvidenceArchive.add`.
 
 
 #### `ts/src/archiveConfig.ts`
@@ -2155,7 +2155,7 @@ Reads the config of `crossecute archive` and runs its commands: sync, verify, st
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `parseArchiveConfig(value)`<br>_exported_ | Strictly reads the config: directory, chain id, guard, `guardFromBlock`, the name of the RPC variable and the optional `segmentBlocks` and `logRange`. | archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.statusFromConfig, archiveConfig.syncFromConfig, archiveConfig.verifyFromConfig, cli.archive | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseArchiveConfig(value)`<br>_exported_ | Strictly reads the config: directory, chain id, guard, `guardFromBlock`, the name of the RPC variable and the optional `segmentBlocks` and `logRange`. | archiveConfig.archivedSource, archiveConfig.retrievalSource, archiveConfig.statusFromConfig, archiveConfig.syncFromConfig, archiveConfig.verifyFromConfig, cli.archive, cli.rpcWhenSet; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `syncFromConfig(value, rpcFor, {log})`<br>_exported_ | Archives the guard's finalized history from the archive's cursor onward through `syncEvidenceArchive` and logs where it stopped. | cli.archive | Yes, `crossecute archive sync` (also SDK API: `import` from `@crossecute/sdk`) |
 | `verifyFromConfig(value, rpcFor, {log})`<br>_exported_ | Opens the archive, runs `verifyEvidenceArchive` and logs its warnings and counts; it compares with the chain only when `rpcFor` is given, which the command does when the config's RPC variable is set. It is a reverting check not named `require*`. | cli.archive; also tests | Yes, `crossecute archive verify` (also SDK API: `import` from `@crossecute/sdk`) |
 | `statusFromConfig(value, rpcFor, {maxLag})`<br>_exported_ | Opens the archive, which checks every file as `verifyFromConfig` does, and returns its chain id, guard, first block, cursor and segment count; with `rpcFor` it adds the chain's finalized block and the lag in blocks behind it, and writes nothing. Throws when the lag exceeds `maxLag`, and when `maxLag` is given without `rpcFor`. | cli.archive; also tests | Yes, `crossecute archive status` (also SDK API: `import` from `@crossecute/sdk`) |
@@ -2179,7 +2179,7 @@ Evidence readers over an archive: `ArchivedEvidenceSource` answers log queries f
 | `OfflineEvidenceSource.approvalLookups(recordBlock)`<br>_protected_ | Overrides `EvidenceSource.approvalLookups`: archived approvals only, throwing `InvalidSignedEvidence` where one is missing. | evidence.EvidenceSource.registration | Subclasses only (protected hook) |
 | `verifyEvidenceArchive(archive, rpc)`<br>_exported_ | Checks that every Safe's updates link back to its activation graph and every registered root has its leaves, and with `rpc` also compares the last block's hash, each Safe's selection and each publication hash with the chain. Returns a report whose warnings name registrations that may be undeliverable. | archiveConfig.verifyFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
-Private helpers: `eventOf`, `archivedLogs`, `archivedRpc`, `archivedApproval`, `guardEvents`, `archiveReads`, `requireChainAgrees`.
+Private helpers: `archivedLogs`, `archivedRpc`, `archivedApproval`, `guardEvents`, `archiveReads`, `requireChainAgrees`.
 
 
 #### `ts/src/archiveSync.ts`
@@ -2194,39 +2194,55 @@ Copies a guard's finalized history, with the approvals its registrations can use
 Private helpers: `guardLogs`, `registrationApprovals`.
 
 
-#### `ts/src/authority.ts`
+#### `ts/src/authorityConfig.ts`
 
-TypeScript planner for authority updates: builds the source Safe's activation, ownership-change and selection proposals, proves child updates from published history, and builds the relay and catch-up transactions that move a receiver's authority forward. `AuthoritySource` reads published submissions and activation graphs from the guard's logs, and `AuthoritySubmissionRecord` is what a saved submission holds. `checkedAuthoritySubmission` is a reverting check not named `require*`.
+Reads the config and signatures file of `crossecute authority` and runs its commands: plan, prepare and resend. `parseAuthoritySignatures` and `serializeAuthoritySignatures` are the two directions of the signatures file.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `decodeAuthoritySubmission(bytes)`<br>_exported_ | Strictly decodes a published authority submission (evidence, new graph, child updates), requiring it to re-encode to the same bytes. | authority (type alias or module-level code), authority.checkedAuthoritySubmission; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authoritySubmissionRecord(proposal, portableSignatures, nestedApprovals)`<br>_exported_ | The `AuthoritySubmissionRecord` (chain id, guard, Safe, update head and submission bytes) that `AuthorityPublished` will carry once the proposal executes with these signatures and approvals; throws for an activation, which publishes no submission. | authority.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `checkedAuthoritySubmission(record)`<br>_exported_ | Decodes a record's bytes and throws unless what the guard checks before publishing holds: the signed transaction hashes to the update head, the new graph passes `requireAuthorityGraph` for the Safe, and its hash is the one the signed update names. Returns the decoded submission with its previous update hash. | authority.AuthoritySource.loadSubmission, authority.rebuildAuthorityProposal, authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `buildAuthorityProposal({…})`<br>_exported_ | Builds the Safe transaction for an authority `activate`, `select` (the guard's `selectAuthority`) or `ownership` change after validating the graphs against the guard's selection. | authority.planAuthorityProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authorityExecution(proposal, multicall, liveSignatures, portableSignatures, nestedApprovals)`<br>_exported_ | Builds the multicall that stages the update on the guard and then executes the Safe transaction with the live signatures. | authority.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `prepareAuthorityExecution({…})`<br>_exported_ | Builds and simulates that execution, reusing portable signatures when the live Safe accepts them and asking a callback for new ones only after a live-signature revert. With `saveSubmission` it passes the callback the submission record once the simulation succeeds (never for an activation), and the call fails if the callback rejects. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `planAuthorityProposal(source, input)`<br>_exported_ | Reads the source selection and witness graph over RPC, plans child updates and calls `buildAuthorityProposal`. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `rebuildAuthorityProposal(source, record)`<br>_exported_ | Rebuilds the proposal, portable signatures and nested approvals behind a saved submission record, reading the current graph from `source`; throws unless the record belongs to the source's chain and guard and the Safe still selects the submission's predecessor. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `planChildUpdates(source, currentGraph, newGraph)`<br>_exported_ | Proves retained and nested positions from published child updates and returns the `ChildUpdate` entries a new graph needs. | authority.planAuthorityProposal | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseAuthorityConfig(value)`<br>_exported_ | Strictly reads the config: the RPC variable, chain id, Safe, nonce, `guardFromBlock`, Multicall3, new graph, action and the optional `logRange`. | authorityConfig.planFromConfig, authorityConfig.resendFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseAuthoritySignatures(json)`<br>_exported_ | Strictly reads a signatures file: the Safe transaction hash, the portable signatures, nested approvals and the optional `liveSignatures`. | cli.readSignatures; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `serializeAuthoritySignatures(s)`<br>_exported_ | Writes the file `parseAuthoritySignatures` reads. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `serializeCall(call)`<br>_exported_ | A call as the `{target, value, data}` JSON that `prepare` and `resend` print. | cli.authority | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `planFromConfig(value, rpcFor)`<br>_exported_ | Plans the config's authority update at the source chain's latest block, on the guard installed on the Safe, and returns the proposal with its Safe transaction hash. Throws when the RPC serves another chain. | authorityConfig.prepareFromConfig, cli.authority; also tests | Yes, `crossecute authority plan` (also SDK API: `import` from `@crossecute/sdk`) |
+| `queueAuthoritySignatures(queue, proposal)`<br>_exported_ | Packs the Safe Queue confirmations of the lowest-addressed EOA owners, up to the threshold the guard checks; throws when there are too few. | authorityConfig.prepareFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `prepareFromConfig(value, from, rpcFor, {save, log})`<br>_exported_ | Plans the config again, refuses unless a signatures file signs that transaction (or reads Safe Queue's confirmations of it), and returns the simulated multicall that stages and executes the update. With `save` it saves the submission first. It sends nothing. | cli.authority | Yes, `crossecute authority prepare` (also SDK API: `import` from `@crossecute/sdk`) |
+| `resendFromConfig(value, updateHead, directory, live, rpcFor)`<br>_exported_ | Prepares a saved submission's execution again with its saved portable signatures, and `live` ones if the Safe rejects those. The config's nonce, graph and action are not used. | cli.authority | Yes, `crossecute authority resend` (also SDK API: `import` from `@crossecute/sdk`) |
+| `describeAuthorityProposal(proposal, kind, blockNumber)`<br>_exported_ | The lines a signer checks before acknowledging: action, Safe, nonce, block, graph size, root threshold and hashes. | cli.authority | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `sourceFor`, `liveFallback`.
+
+
+#### `ts/src/authorityProposal.ts`
+
+Builds the source Safe's activation, ownership-change and selection transactions and their staged execution, and checks saved submissions. `AuthorityAction` names the change, and `AuthoritySubmissionRecord` is what a saved submission holds. `checkedAuthoritySubmission` is a reverting check not named `require*`.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `decodeAuthoritySubmission(bytes)`<br>_exported_ | Strictly decodes a published authority submission (evidence, new graph, child updates), requiring it to re-encode to the same bytes. | authorityProposal (type alias or module-level code), authorityProposal.checkedAuthoritySubmission; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `authoritySubmissionRecord(proposal, portableSignatures, nestedApprovals)`<br>_exported_ | The `AuthoritySubmissionRecord` (chain id, guard, Safe, update head and submission bytes) that `AuthorityPublished` will carry once the proposal executes with these signatures and approvals; throws for an activation, which publishes no submission. | authorityProposal.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `checkedAuthoritySubmission(record)`<br>_exported_ | Decodes a record's bytes and throws unless what the guard checks before publishing holds: the signed transaction hashes to the update head, the new graph passes `requireAuthorityGraph` for the Safe, and its hash is the one the signed update names. Returns the decoded submission with its previous update hash. | authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission, authoritySource.AuthoritySource.loadSubmission, authoritySource.rebuildAuthorityProposal | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `buildAuthorityProposal({…})`<br>_exported_ | Builds the Safe transaction for an authority `activate`, `select` (the guard's `selectAuthority`) or `ownership` change after validating the graphs against the guard's selection. | authoritySource.planAuthorityProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `authorityExecution(proposal, multicall, liveSignatures, portableSignatures, nestedApprovals)`<br>_exported_ | Builds the multicall that stages the update on the guard and then executes the Safe transaction with the live signatures. | authorityProposal.prepareAuthorityExecution; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `prepareAuthorityExecution({…})`<br>_exported_ | Builds and simulates that execution, reusing portable signatures when the live Safe accepts them and asking a callback for new ones only after a live-signature revert. With `saveSubmission` it passes the callback the submission record once the simulation succeeds (never for an activation), and the call fails if the callback rejects. | authorityConfig.prepareFromConfig, authorityConfig.resendFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `checkedGraph`, `isActivation`, `authorityUpdate`.
+
+
+#### `ts/src/authorityRelay.ts`
+
+Builds the relay and catch-up transactions that move a receiver's authority forward.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
 | `submitAuthorityCalldata(update)`<br>_exported_ | Calldata for the receiver's `submitAuthority` from a published authority update or a saved submission record (anything with its `bytes`). | authoritySave.loadAuthoritySubmission | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `submitAuthorityBatchCalldata(updates)`<br>_exported_ | Calldata for the receiver's `submitAuthorityBatch`, requiring consecutive successors. | archiveConfig.catchUpFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `buildAuthorityRelayProposal({…})`<br>_exported_ | Quotes the relay on the transmitter and builds the Safe CALL to `relayAuthority` carrying that fee. | authority.buildAuthorityRelayBatch, authority.planAuthorityCatchUp, scaffold.authorityRelayEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `receiverAuthoritySelection(rpc, receiver, blockNumber)`<br>_exported_ | Reads a receiver's selected authority head and hash over RPC. | archiveConfig.leafFromConfig, authority.authorityRelayDelivered, authority.planAuthorityCatchUp | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `staleAuthorityChildren(source, graph)`<br>_exported_ | Lists child Safes whose latest selection has moved past the position the parent's graph selected. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `planAuthorityCatchUp({…})`<br>_exported_ | Checks the transmitter/receiver route and builds the relay that brings a receiver's authority up to the source's selected head. | authority (type alias or module-level code), scaffoldConfig.relayEntry; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `buildAuthorityRelayProposal({…})`<br>_exported_ | Quotes the relay on the transmitter and builds the Safe CALL to `relayAuthority` carrying that fee. | authorityRelay.buildAuthorityRelayBatch, authorityRelay.planAuthorityCatchUp, scaffoldDerive.authorityRelayEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `receiverAuthoritySelection(rpc, receiver, blockNumber)`<br>_exported_ | Reads a receiver's selected authority head and hash over RPC. | archiveConfig.leafFromConfig, authorityRelay.authorityRelayDelivered, authorityRelay.planAuthorityCatchUp | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `planAuthorityCatchUp({…})`<br>_exported_ | Checks the transmitter/receiver route and builds the relay that brings a receiver's authority up to the source's selected head. | authorityRelay (type alias or module-level code), scaffoldConfig.relayEntry; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `authorityRelayDelivered(rpc, receiver, expected, blockNumber)`<br>_exported_ | Whether a receiver's selection equals the expected one. | none found (user-facing entry) | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `buildAuthorityRelayBatch(plans, multicall, rpc)`<br>_exported_ | Builds one multicall Safe transaction relaying one successor per receiver. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authorityRelayBatchEnvelope(multicall, relays)`<br>_exported_ | One Safe CALL to `aggregate3Value` carrying each relay's call and value, none allowed to fail; the relays must share a chain, Safe and nonce. | authority.buildAuthorityRelayBatch, scaffold.authorityRelayEnvelope | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `AuthoritySource.constructor(rpc, chainId, guard, blockNumber, fromBlock, logRange)`<br>_exported_ | Binds RPC reads to one source block, guard and log-history range; `fromBlock` is the earliest block with a log from the guard. | archiveSource.ArchivedEvidenceSource.constructor (through `super`), scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.selection(sourceSafe)`<br>_exported_ | The guard's authority selection for a source Safe. | archiveConfig.catchUpFromConfig, archiveConfig.witnessFromConfig, authority.planAuthorityCatchUp, authority.planAuthorityProposal, authority.rebuildAuthorityProposal, authority.staleAuthorityChildren; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.logWindows(atOrBefore, search)`<br>_protected_ | Runs a log search over windows of `logRange` blocks from `atOrBefore` back to `fromBlock` and yields each nonempty result, newest first. | authority.AuthoritySource.findLog, evidence.EvidenceSource.publication, evidence.EvidenceSource.registration | Subclasses only (protected) |
-| `AuthoritySource.submission(sourceSafe, updateHead, atOrBefore)`<br>_exported_ | The published authority submission for a Safe and update head, found in guard logs. | authority.planChildUpdates; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.activation(sourceSafe, updateHead, authorityHash)`<br>_exported_ | The graph a Safe activated with at an update head, from the guard's `AuthorityActivated` log; it must hash to `authorityHash`, which defaults to the hash `AuthorityUpdateExecuted` records for that head. | archiveSource.verifyEvidenceArchive, authority.AuthoritySource.witness; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.witness(sourceSafe, selected)`<br>_exported_ | The authority graph behind a selection, rebuilt from the guard's published history (the head's submission or, for an activation, its `AuthorityActivated` log); throws unless it hashes to the selection's authority hash. | archiveConfig.witnessFromConfig, authority.planAuthorityProposal, authority.rebuildAuthorityProposal, scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API, through the class) |
-| `AuthoritySource.successors(sourceSafe, fromHead, toHead)`<br>_exported_ | The published updates from a receiver's head to a target head. | archiveConfig.catchUpFromConfig, archiveSource.verifyEvidenceArchive, authority.planAuthorityCatchUp; also tests | Yes (SDK API, through the class) |
-
-Private helpers: `checkedGraph`, `isActivation`, `authorityUpdate`, `narrowedSafeTx`, `AuthoritySource.findLog`, `AuthoritySource.publishedHash`, `AuthoritySource.loadSubmission`, `AuthoritySource.requireWitness`.
+| `authorityRelayBatchEnvelope(multicall, relays)`<br>_exported_ | One Safe CALL to `aggregate3Value` carrying each relay's call and value, none allowed to fail; the relays must share a chain, Safe and nonce. | authorityRelay.buildAuthorityRelayBatch, scaffoldDerive.authorityRelayEnvelope | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 
 #### `ts/src/authoritySave.ts`
@@ -2235,10 +2251,31 @@ Saves a prepared authority submission to a file before its transaction is sent a
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `saveAuthoritySubmission(directory, record)`<br>_exported_ | Checks the record with `checkedAuthoritySubmission`, then installs it whole and flushed at `<directory>/<chainId>/<guard>/submissions/<updateHead>.json` and never replaces it: the same bytes again succeed and other bytes for the same Safe transaction (another signature set) reject. Returns the path. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `loadAuthoritySubmission(directory, key)`<br>_exported_ | Reads a saved submission by chain id, guard and update head, checking the file's integrity digest and the submission as the save did. Returns the record with its decoded parts, previous update hash and `submitAuthority` calldata. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `saveAuthoritySubmission(directory, record)`<br>_exported_ | Checks the record with `checkedAuthoritySubmission`, then installs it whole and flushed at `<directory>/<chainId>/<guard>/submissions/<updateHead>.json` and never replaces it: the same bytes again succeed and other bytes for the same Safe transaction (another signature set) reject. Returns the path. | authorityConfig.prepareFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `loadAuthoritySubmission(directory, key)`<br>_exported_ | Reads a saved submission by chain id, guard and update head, checking the file's integrity digest and the submission as the save did. Returns the record with its decoded parts, previous update hash and `submitAuthority` calldata. | authorityConfig.resendFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `canonicalKey`, `submissionPath`.
+
+
+#### `ts/src/authoritySource.ts`
+
+Reads published submissions and activation graphs from the guard's logs (`AuthoritySource`), and plans proposals and child updates from that history.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `AuthoritySource.constructor(rpc, chainId, guard, blockNumber, fromBlock, logRange)`<br>_exported_ | Binds RPC reads to one source block, guard and log-history range; `fromBlock` is the earliest block with a log from the guard. | archiveSource.ArchivedEvidenceSource.constructor (through `super`), authorityConfig.sourceFor, scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.selection(sourceSafe)`<br>_exported_ | The guard's authority selection for a source Safe. | archiveConfig.catchUpFromConfig, archiveConfig.witnessFromConfig, authorityRelay.planAuthorityCatchUp, authoritySource.planAuthorityProposal, authoritySource.rebuildAuthorityProposal, authoritySource.staleAuthorityChildren; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.logWindows(atOrBefore, search)`<br>_protected_ | Runs a log search over windows of `logRange` blocks from `atOrBefore` back to `fromBlock` and yields each nonempty result, newest first. | authoritySource.AuthoritySource.findLog, evidence.EvidenceSource.publication, evidence.EvidenceSource.registration | Subclasses only (protected) |
+| `AuthoritySource.submission(sourceSafe, updateHead, atOrBefore)`<br>_exported_ | The published authority submission for a Safe and update head, found in guard logs. | authoritySource.planChildUpdates; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.activation(sourceSafe, updateHead, authorityHash)`<br>_exported_ | The graph a Safe activated with at an update head, from the guard's `AuthorityActivated` log; it must hash to `authorityHash`, which defaults to the hash `AuthorityUpdateExecuted` records for that head. | archiveSource.verifyEvidenceArchive, authoritySource.AuthoritySource.witness; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.witness(sourceSafe, selected)`<br>_exported_ | The authority graph behind a selection, rebuilt from the guard's published history (the head's submission or, for an activation, its `AuthorityActivated` log); throws unless it hashes to the selection's authority hash. | archiveConfig.witnessFromConfig, authoritySource.planAuthorityProposal, authoritySource.rebuildAuthorityProposal, scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API, through the class) |
+| `AuthoritySource.successors(sourceSafe, fromHead, toHead)`<br>_exported_ | The published updates from a receiver's head to a target head. | archiveConfig.catchUpFromConfig, archiveSource.verifyEvidenceArchive, authorityRelay.planAuthorityCatchUp; also tests | Yes (SDK API, through the class) |
+| `planAuthorityProposal(source, input)`<br>_exported_ | Reads the source selection and witness graph over RPC, plans child updates and calls `buildAuthorityProposal`. | authorityConfig.planFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `rebuildAuthorityProposal(source, record)`<br>_exported_ | Rebuilds the proposal, portable signatures and nested approvals behind a saved submission record, reading the current graph from `source`; throws unless the record belongs to the source's chain and guard and the Safe still selects the submission's predecessor. | authorityConfig.resendFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `planChildUpdates(source, currentGraph, newGraph)`<br>_exported_ | Proves retained and nested positions from published child updates and returns the `ChildUpdate` entries a new graph needs. | authoritySource.planAuthorityProposal | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `staleAuthorityChildren(source, graph)`<br>_exported_ | Lists child Safes whose latest selection has moved past the position the parent's graph selected. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `AuthoritySource.findLog`, `AuthoritySource.publishedHash`, `AuthoritySource.loadSubmission`, `AuthoritySource.requireWitness`, `narrowedSafeTx`.
 
 
 #### `ts/src/bundle.ts`
@@ -2247,32 +2284,52 @@ Builds, verifies, serializes and parses the delivery bundle (a signed Safe trans
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `buildDeliveryBundle(input)`<br>_exported_ | Builds and verifies a bundle, returning addresses and hex in the form `parseDeliveryBundle` reads. | safeQueue.SafeQueue.exportBundle, scaffold.scaffoldBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `buildDeliveryBundle(input)`<br>_exported_ | Builds and verifies a bundle, returning addresses and hex in the form `parseDeliveryBundle` reads. | safeQueue.SafeQueue.exportBundle, scaffoldClaim.scaffoldBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireDeliveryBundle(bundle)`<br>_exported_ | Checks what needs no signer or RPC: the Safe transaction hash, that calldata is one `sendMessage` or the `registerRoot` of the package root, the tree, and nested approvals. | bundle.buildDeliveryBundle, bundle.parseDeliveryBundle, bundle.serializeDeliveryBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `relayLeafFromBundle(bundle, index)`<br>_exported_ | `relayLeaf` calldata for a transmitter on the source chain. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `submitLeafFromBundle(bundle, index)`<br>_exported_ | `submitLeaf` calldata for the destination receiver, with no provider involved. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `submitMessageFromBundle(bundle)`<br>_exported_ | `submitMessage` calldata for a standalone bundle. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `deliveryBundleToJsonObject(bundle)`<br>_exported_ | Converts a bundle to its JSON layout. | bundle.buildDeliveryBundle, bundle.serializeDeliveryBundle | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `deliveryBundleFromJsonObject(raw)`<br>_exported_ | Strictly reads the JSON layout without verifying it. | bundle.buildDeliveryBundle, bundle.parseDeliveryBundle | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `serializeDeliveryBundle(bundle)`<br>_exported_ | Verifies a bundle and returns it as pretty JSON text. | cli.signedQueue, safeQueue.unsignedDraft, scaffold.scaffoldBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `parseDeliveryBundle(json)`<br>_exported_ | Strictly parses JSON text and runs `requireDeliveryBundle`. | cli.signedQueue, safeQueue.unsignedDraft; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `serializeDeliveryBundle(bundle)`<br>_exported_ | Verifies a bundle and returns it as pretty JSON text. | cli.signedExport, safeQueue.unsignedDraft, scaffoldClaim.scaffoldBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseDeliveryBundle(json)`<br>_exported_ | Strictly parses JSON text and runs `requireDeliveryBundle`. | cli.readDraft, safeQueue.unsignedDraft; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
-Private helpers: `leafEntry`, `signedTxToJSON`, `signedTxFromJSON`.
+Private helpers: `leafEntry`.
 
 
 #### `ts/src/cli.ts`
 
-The `crossecute` command-line entry point: checks unsigned-mode plans, proposes, confirms and exports signed-queue transactions, scaffolds Forge Attest proposals, and syncs, verifies, reports the progress of and reads an evidence archive.
+The `crossecute` command-line entry point: checks unsigned-mode plans, proposes, confirms and exports signed-queue transactions, scaffolds Forge Attest proposals, plans and prepares authority updates, and syncs, verifies, reports the progress of and reads an evidence archive.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `signedQueue(command, draftPath, owners)`<br>_local_ | Proposes, confirms or exports a signed bundle through Safe Queue; proposing and confirming take `--attest` with `--producer`, or `--no-attest`, and sign with a Ledger via `cast`. | cli.main | Yes, `crossecute signed-propose\|signed-confirm\|signed-export` |
-| `check(planPath, safeTxPath, expectedSafeTxHash)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli.main | Yes, `crossecute check` |
-| `scaffold(kind, configPath, directory)`<br>_local_ | Reads a scaffold config and writes the kind's input and claim (and, for `signed-send` and `register-root`, the unsigned bundle) through `scaffoldFromConfig`. | cli.main | Yes, `crossecute scaffold` |
-| `archive(action, [configPath, ...given])`<br>_local_ | Runs `sync`, `verify` or `status` on an archive config, or a `witness`, `catch-up` or `leaf` retrieval that prints JSON recovered from the archive and checked against the source chain. `status` prints the archive's progress as JSON, and `--max-lag` makes it exit 1 when the archive is further behind. `--offline` (retrievals only) reads the archive alone and says so on stderr. None of them sends a transaction. | cli.main | Yes, `crossecute archive sync\|verify\|status\|witness\|catch-up\|leaf` |
-| `main([command, path, ...args])`<br>_local_ | Dispatches `check`, `scaffold`, `archive` and `signed-propose\|confirm\|export` from the command line. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
+| `check(args)`<br>_local_ | Verifies an unsigned-mode plan, prints its Safe transaction hashes and, with `--safe-tx-hash`, fails unless the transaction hashes to that value. | cli.main | Yes, `crossecute check` |
+| `signedSign(action, args)`<br>_local_ | Proposes or confirms a signed bundle through Safe Queue with a Ledger via `cast`. Takes `--attest` with `--producer`, or `--no-attest`, and needs an interactive terminal. | cli.main | Yes, `crossecute signed-propose\|signed-confirm` |
+| `signedExport(args)`<br>_local_ | Prints the bundle with the named owners' Safe Queue confirmations. | cli.main | Yes, `crossecute signed-export` |
+| `scaffold(args)`<br>_local_ | Reads a scaffold config and writes the kind's input and claim (and, for `signed-send` and `register-root`, the unsigned bundle) through `scaffoldFromConfig`. | cli.main | Yes, `crossecute scaffold` |
+| `archive(args)`<br>_local_ | Runs `sync`, `verify` or `status` on an archive config, or a `witness`, `catch-up` or `leaf` retrieval that prints JSON recovered from the archive and checked against the source chain. `status` prints the archive's progress as JSON, and `--max-lag` makes it exit 1 when the archive is further behind. `--offline` (retrievals only) reads the archive alone and says so on stderr. None of them sends a transaction. | cli.main | Yes, `crossecute archive sync\|verify\|status\|witness\|catch-up\|leaf` |
+| `authority(args)`<br>_local_ | Runs `plan`, `confirm`, `prepare` or `resend` on an authority config. `plan` prints the Safe typed data and, with `--propose`, signs it with a Ledger and proposes it to Safe Queue; `confirm` adds a confirmation; `prepare` and `resend` print the call to Multicall3. None of them sends a transaction. | cli.main | Yes, `crossecute authority plan\|confirm\|prepare\|resend` |
+| `main([command, ...args])`<br>_local_ | Runs the named command from the `commands` table, or throws the usage text. | cli (type alias or module-level code) | Yes, `crossecute <command>` (bin entry) |
 
-Private helpers: `signWithLedger`, `readConfig`, `rpcFor`.
+Private helpers: `signWithLedger`, `parseFlags`, `readDraft`, `requireTerminal`, `agree`, `readConfig`, `rpcFor`, `rpcWhenSet`, `readSignatures`.
+
+
+#### `ts/src/codec.ts`
+
+Codecs that declare a JSON format once, so its reader, writer and exact key set come from the same table. `field` holds the leaf codecs and `calls` the layout of a call list. Not re-exported from the package entry.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `table(fields)`<br>_exported_ | An object with exactly the given keys, written in their declaration order. | archive (type alias or module-level code), authorityConfig (type alias or module-level code), bundle (type alias or module-level code), codec (type alias or module-level code), merkle (type alias or module-level code), plan (type alias or module-level code), safeTx (type alias or module-level code), scaffoldConfig (type alias or module-level code), scaffoldConfig.kindConfig, scaffoldKinds (type alias or module-level code), scaffoldKinds.inputCodec | No (not re-exported from the package entry) |
+| `list(item)`<br>_exported_ | An array whose elements all use one codec. | archive (type alias or module-level code), authorityConfig (type alias or module-level code), bundle (type alias or module-level code), codec (type alias or module-level code), merkle (type alias or module-level code), plan (type alias or module-level code), scaffoldConfig (type alias or module-level code), scaffoldKinds (type alias or module-level code) | No (not re-exported from the package entry) |
+| `optional(c)`<br>_exported_ | A key that may be absent. | authorityConfig (type alias or module-level code), scaffoldConfig (type alias or module-level code), scaffoldKinds (type alias or module-level code) | No (not re-exported from the package entry) |
+| `nullable(c)`<br>_exported_ | A key that is always present and holds `null` for no value. | bundle (type alias or module-level code) | No (not re-exported from the package entry) |
+| `constant(value, what)`<br>_exported_ | A fixed value such as a layout version, checked before the object's keys so an unsupported version is reported as one. | archive (type alias or module-level code), authorityConfig (type alias or module-level code), bundle (type alias or module-level code), merkle (type alias or module-level code), plan (type alias or module-level code), scaffoldKinds.inputCodec | No (not re-exported from the package entry) |
+| `mapped(c, read, write)`<br>_exported_ | A codec whose value is reshaped after reading and before writing. | archive.segmentCodec, bundle (type alias or module-level code), merkle (type alias or module-level code), plan (type alias or module-level code), safeTx (type alias or module-level code) | No (not re-exported from the package entry) |
+| `pick(fields, ...keys)`<br>_exported_ | The named fields of a table. | scaffoldConfig (type alias or module-level code) | No (not re-exported from the package entry) |
+| `omit(fields, ...keys)`<br>_exported_ | A table's fields without the named ones. | scaffoldConfig (type alias or module-level code) | No (not re-exported from the package entry) |
+
+Private helpers: `asIs`, `lower`, `isRecord`.
 
 
 #### `ts/src/encoding.ts`
@@ -2281,11 +2338,11 @@ TypeScript twins of the protocol's ERC-7930 and payload encoders (`Erc7930`, `Ch
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `encodeEvmChain(chainId)`<br>_exported_ | `Erc7930.encodeEvmChain`: an eip155 chain identifier with no address. | encoding.chainKey, plan.homeCalldata, scaffold.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `encodeEvm(chainId, account)`<br>_exported_ | `Erc7930.encodeEvm`: an account on an eip155 chain. | archiveConfig.leafFromConfig, authority.planAuthorityCatchUp, plan.homeCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeEvmChain(chainId)`<br>_exported_ | `Erc7930.encodeEvmChain`: an eip155 chain identifier with no address. | encoding.chainKey, plan.homeCalldata, scaffoldDerive.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeEvm(chainId, account)`<br>_exported_ | `Erc7930.encodeEvm`: an account on an eip155 chain. | archiveConfig.leafFromConfig, authorityRelay.planAuthorityCatchUp, plan.homeCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `chainKey(chainId)`<br>_exported_ | `ChainKey.forEvm`: the protocol's key for an EVM chain id. | lzOft.lzOftDestinations; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `encodeCalls(calls)`<br>_exported_ | `Payload.encodeCalls`: the wire bytes an EVM receiver decodes. | plan.homeCalldata, scaffold.signedBootstrapEnvelope, scaffold.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `encodeBootstrap(destinationChainIdentifier, body)`<br>_exported_ | `Payload.encodeBootstrap`: destination chain identifier plus body. | plan.homeCalldata, scaffold.signedBootstrapEnvelope, signed.bootstrapCalldataSigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeCalls(calls)`<br>_exported_ | `Payload.encodeCalls`: the wire bytes an EVM receiver decodes. | plan.homeCalldata, scaffoldDerive.signedBootstrapEnvelope, scaffoldDerive.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeBootstrap(destinationChainIdentifier, body)`<br>_exported_ | `Payload.encodeBootstrap`: destination chain identifier plus body. | plan.homeCalldata, scaffoldDerive.signedBootstrapEnvelope, signed.bootstrapCalldataSigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `chainRef`, `lengthByte`.
 
@@ -2328,7 +2385,7 @@ The Forge Attest version the SDK runs (`FORGE_ATTEST_REPO`, `FORGE_ATTEST_COMMIT
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `parseProducerPin(pin)`<br>_exported_ | Parses a `<repo>@<commit>` producer pin, throwing unless the commit is a full lowercase object name. | cli.signedQueue; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseProducerPin(pin)`<br>_exported_ | Parses a `<repo>@<commit>` producer pin, throwing unless the commit is a full lowercase object name. | cli.signedSign; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireConfigProducer(config, expected)`<br>_exported_ | Throws unless `attest.toml` sets `producer_repo` and `producer_commit` exactly once each, to the pinned producer. | forgeAttestRunner.attestPinned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireAttestedBundle(verdict, draft, expected)`<br>_exported_ | Throws unless the verdict attests, names the pinned producer, and has exactly one claim for the bundle's Safe transaction that passed on its Safe, nonce and domain (and chain, in a multi-claim verdict); returns the producer. | safeQueue.sign | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
@@ -2342,13 +2399,13 @@ Fetches the pinned Forge Attest and runs it on a claim, for the CLI.
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `runForgeAttest(checkout, config)`<br>_exported_ | Runs a checkout's `attest.sh --json` on a config and returns the parsed verdict, throwing if there is none or the exit status disagrees with it. | forgeAttestRunner.attestPinned; also tests | No (not re-exported from the package entry) |
-| `attestPinned(config, producer)`<br>_exported_ | Throws before fetching anything unless the config names the producer, then runs the pinned Forge Attest on a copy of the checked text. | cli.signedQueue; also tests | No (not re-exported from the package entry) |
+| `attestPinned(config, producer)`<br>_exported_ | Throws before fetching anything unless the config names the producer, then runs the pinned Forge Attest on a copy of the checked text. | cli.signedSign; also tests | No (not re-exported from the package entry) |
 | `withForgeAttest(use)`<br>_exported_ | Checks `FORGE_ATTEST_COMMIT` out into a temporary directory, calls `use` with it and removes it. | forgeAttestRunner.attestPinned | No (not re-exported from the package entry) |
 
 
 #### `ts/src/index.ts`
 
-Package entry that re-exports every module except `files.ts`, `json.ts`, `forgeAttestRunner.ts`, `rpc.ts`, `scaffoldConfig.ts` and `cli.ts`.
+Package entry that re-exports every module except `cli.ts`, `codec.ts`, `files.ts`, `forgeAttestRunner.ts`, `json.ts`, `rpc.ts`, `safeAbi.ts`, `scaffoldConfig.ts` and `scaffoldKinds.ts`.
 
 
 #### `ts/src/json.ts`
@@ -2357,13 +2414,14 @@ Strict readers for exported JSON (decimal-string integers, complete hex bytes, e
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | archive.EvidenceArchive.open, archive.parseSegment, archiveConfig.parseArchiveConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, bundle.deliveryBundleFromJsonObject, forgeAttest.requireAttestedBundle, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.matchingTransaction, safeTx.parseSafeTxFields (+7 more) | No (not re-exported from the package entry) |
-| `bytesHex(v, at)`<br>_exported_ | Reads complete hex bytes as lowercase hex or throws. | archive.parseSegment, authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission, bundle.signedTxFromJSON, cli.signWithLedger, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.checkedSignature, safeQueue.SafeQueue.confirm, safeQueue.SafeQueue.propose, safeTx.parseSafeTxFields (+5 more) | No (not re-exported from the package entry) |
-| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | archive.parseSegment, archiveConfig.catchUpFromConfig, archiveConfig.leafFromConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, bundle.deliveryBundleFromJsonObject, cli.check, forgeAttest.requireAttestedBundle, merkle.merklePackageFromJsonObject, safeQueue.matchingTransaction, safeTx.requireSafeTx, scaffold.graphFrom (+1 more) | No (not re-exported from the package entry) |
-| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | archive.EvidenceArchive.open, archive.parseSegment, archiveConfig.catchUpFromConfig, archiveConfig.leafFromConfig, archiveConfig.parseArchiveConfig, archiveConfig.witnessFromConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission, bundle.deliveryBundleFromJsonObject, cli.signedQueue, forgeAttest.requireAttestedBundle (+12 more) | No (not re-exported from the package entry) |
-| `object(v, keys, at, optional)`<br>_exported_ | Requires an object with every key in `keys`, any in `optional` and no other. | archive.EvidenceArchive.open, archive.parseSegment, archiveConfig.parseArchiveConfig, authoritySave.loadAuthoritySubmission, bundle.deliveryBundleFromJsonObject, bundle.signedTxFromJSON, merkle.merklePackageFromJsonObject, scaffold.callsFrom, scaffold.graphFrom, scaffold.parseScaffoldInput, scaffoldConfig.callsFrom, scaffoldConfig.relayEntry (+1 more) | No (not re-exported from the package entry) |
-| `array(v, at)`<br>_exported_ | Requires an array. | archive.parseSegment, bundle.deliveryBundleFromJsonObject, forgeAttest.requireAttestedBundle, merkle.fieldFromJSON, merkle.merklePackageFromJsonObject, plan.parsePlan, safeQueue.confirmations, scaffold.bytesFrom, scaffold.callsFrom, scaffold.graphFrom, scaffold.parseScaffoldInput, scaffoldConfig.bytesFrom (+2 more) | No (not re-exported from the package entry) |
-| `text(v, at)`<br>_exported_ | Requires a string. | archiveConfig.parseArchiveConfig, scaffold.parseScaffoldInput, scaffoldConfig.relayEntry, scaffoldConfig.scaffoldFromConfig | No (not re-exported from the package entry) |
+| `uint(v, at)`<br>_exported_ | Reads a decimal-string integer as a bigint or throws. | archive (type alias or module-level code), archiveConfig.parseArchiveConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, cli.archive, codec (type alias or module-level code), forgeAttest.requireAttestedBundle, safeQueue.matchingTransaction, safeTx.parseSafeTxTypedData, scaffoldKinds (type alias or module-level code) | No (not re-exported from the package entry) |
+| `bytesHex(v, at)`<br>_exported_ | Reads complete hex bytes as lowercase hex or throws. | authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission, cli.signWithLedger, codec (type alias or module-level code), safeQueue.checkedSignature, safeQueue.SafeQueue.addConfirmation, safeQueue.SafeQueue.publish | No (not re-exported from the package entry) |
+| `word(v, at)`<br>_exported_ | Reads a 32-byte hex word as lowercase hex or throws. | archiveConfig.catchUpFromConfig, archiveConfig.leafFromConfig, authorityConfig.resendFromConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, cli.check, codec (type alias or module-level code), forgeAttest.requireAttestedBundle, safeQueue.matchingTransaction, safeTx.requireSafeTx | No (not re-exported from the package entry) |
+| `address(v, at)`<br>_exported_ | Reads a checksummed address or throws. | archiveConfig.catchUpFromConfig, archiveConfig.leafFromConfig, archiveConfig.parseArchiveConfig, archiveConfig.witnessFromConfig, authoritySave.canonicalKey, authoritySave.loadAuthoritySubmission, authoritySave.saveAuthoritySubmission, cli.authority, cli.signedExport, cli.signedSign, codec (type alias or module-level code), forgeAttest.requireAttestedBundle (+8 more) | No (not re-exported from the package entry) |
+| `object(v, keys, at, optional)`<br>_exported_ | Requires an object with every key in `keys`, any in `optional` and no other. | archiveConfig.parseArchiveConfig, authorityConfig (type alias or module-level code), authoritySave.loadAuthoritySubmission, codec.table | No (not re-exported from the package entry) |
+| `array(v, at, item)`<br>_exported_ | Requires an array, reading each element with `item` when given. | codec.list, forgeAttest.requireAttestedBundle, json (type alias or module-level code), safeQueue.confirmations | No (not re-exported from the package entry) |
+| `text(v, at)`<br>_exported_ | Requires a string. | archiveConfig.parseArchiveConfig, authorityConfig (type alias or module-level code), codec (type alias or module-level code), scaffoldKinds (type alias or module-level code) | No (not re-exported from the package entry) |
+| `rpcEnvName(value, at)`<br>_exported_ | Returns a valid environment variable name or throws. | archiveConfig.leafFromConfig, archiveConfig.parseArchiveConfig, scaffoldClaim.scaffoldClaim, scaffoldKinds (type alias or module-level code) | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 
 #### `ts/src/lzOft.ts`
@@ -2391,14 +2449,14 @@ Builds, verifies, serializes and parses the Merkle package behind a signed `regi
 |---|---|---|---|
 | `requireMerklePlan(leaves, receiverNonces)`<br>_exported_ | Rejects plans the receiver would refuse or that waste a root (duplicates, conflicting or stale nonces, missing or unused receiver nonces). | none found (user-facing entry) | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `buildMerklePackage(leaves, receiverNonces)`<br>_exported_ | Builds the root, leaf hashes and proofs the guard's `publishLeaves` records, in order. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requireMerklePackage(pkg)`<br>_exported_ | Rebuilds the package from its leaves and throws unless every root, hash and proof matches. | bundle.requireDeliveryBundle, merkle.parseMerklePackage, merkle.serializeMerklePackage, scaffold.inputObject, scaffold.scaffoldProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireMerklePackage(pkg)`<br>_exported_ | Rebuilds the package from its leaves and throws unless every root, hash and proof matches. | bundle.requireDeliveryBundle, merkle.parseMerklePackage, merkle.serializeMerklePackage, scaffoldDerive.scaffoldProposal, scaffoldKinds (type alias or module-level code); also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `publishMerklePackageCalldata(pkg)`<br>_exported_ | Calldata for the guard's permissionless `publishLeaves` with the ordered encoded leaves. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `merklePackageToJsonObject(pkg)`<br>_exported_ | Converts a package to its JSON layout. | bundle.deliveryBundleToJsonObject, merkle.buildMerklePackage, merkle.serializeMerklePackage, scaffold.inputObject; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `merklePackageFromJsonObject(raw, at)`<br>_exported_ | Strictly reads the JSON layout without checking it against its tree. | bundle.deliveryBundleFromJsonObject, merkle.buildMerklePackage, merkle.parseMerklePackage, scaffold.parseScaffoldInput | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `merklePackageToJsonObject(pkg)`<br>_exported_ | Converts a package to its JSON layout. | bundle (type alias or module-level code), merkle.buildMerklePackage, merkle.serializeMerklePackage, scaffoldKinds (type alias or module-level code); also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `merklePackageFromJsonObject(raw, at)`<br>_exported_ | Strictly reads the JSON layout without checking it against its tree. | bundle (type alias or module-level code), merkle.buildMerklePackage, merkle.parseMerklePackage, scaffoldKinds (type alias or module-level code) | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `serializeMerklePackage(pkg)`<br>_exported_ | Verifies a package and returns it as pretty JSON text. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `parseMerklePackage(json)`<br>_exported_ | Parses JSON text and runs `requireMerklePackage`. | scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
-Private helpers: `planHashes`, `assemble`, `fieldFromJSON`, `same`.
+Private helpers: `same`, `planHashes`, `assemble`.
 
 
 #### `ts/src/plan.ts`
@@ -2418,7 +2476,7 @@ Offline form of a signed receiver's Safe quorum check: parses Safe 1.5.0 signatu
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `safeSignatureEntries(signatures, threshold)`<br>_exported_ | The first `threshold` 65-byte entries of a signature blob as Safe reads them, with the owner and payload of each contract signature; throws `InvalidSignedEvidence` on a blob shorter than the threshold or a malformed contract signature. | authority.planChildUpdates, quorum.contractEntries, quorum.requireSafeQuorum; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeSignatureEntries(signatures, threshold)`<br>_exported_ | The first `threshold` 65-byte entries of a signature blob as Safe reads them, with the owner and payload of each contract signature; throws `InvalidSignedEvidence` on a blob shorter than the threshold or a malformed contract signature. | authoritySource.planChildUpdates, quorum.contractEntries, quorum.requireSafeQuorum; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `visitNestedApprovals({…})`<br>_exported_ | Visits every cached approval a signature blob could need under any graph, reading each through `approvalOf` and verifying nothing; `limit` bounds the contract entries followed, and the result is false when it was reached. | archiveSync.registrationApprovals; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireSafeQuorum({…})`<br>_exported_ | Throws `InvalidSignedEvidence` unless the signatures over a digest satisfy the authority graph as a signed receiver requires: each Safe's threshold of entries from ascending owners of the recorded kind, no `v` = 1, and each nested Safe's own quorum. Returns the nested approvals it read, each once. | evidence.requireRegistrationEvidence; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
@@ -2431,7 +2489,12 @@ Classifies RPC failures.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `isContractRevert(error)`<br>_exported_ | Whether a read failed because the contract reverted, as opposed to the transport failing. | archiveSync.registrationApprovals, authority.prepareAuthorityExecution, evidence.EvidenceSource.approval | No (not re-exported from the package entry) |
+| `isContractRevert(error)`<br>_exported_ | Whether a read failed because the contract reverted, as opposed to the transport failing. | archiveSync.registrationApprovals, authorityProposal.prepareAuthorityExecution, evidence.EvidenceSource.approval | No (not re-exported from the package entry) |
+
+
+#### `ts/src/safeAbi.ts`
+
+The Safe, MultiSend and Multicall3 functions the SDK reads and encodes: `safeAbi`, `multiSendAbi` and `multicallAbi`. It has no functions and is not re-exported from the package entry.
 
 
 #### `ts/src/safeQueue.ts`
@@ -2440,12 +2503,16 @@ Client for Safe's Queue API that proposes a signed bundle, confirms it and expor
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `SafeQueue.constructor({…})`<br>_exported_ | Sets the API base URL and optional API key. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
-| `SafeQueue.propose(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs the unsigned bundle, posts it as a new queued Safe transaction, checks the queue recorded the proposer's confirmation and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
-| `SafeQueue.confirm(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs and posts the signer's confirmation for the queued transaction (refused if already executed or already confirmed) and returns the Safe transaction hash. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
-| `SafeQueue.exportBundle(input, owners)`<br>_exported_ | Exports the selected owners' confirmations as a bundle for a destination quorum. | cli.signedQueue; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.constructor({…})`<br>_exported_ | Sets the API base URL and optional API key. | cli.authority, cli.signedExport, cli.signedSign; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.propose(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs the unsigned bundle, posts it as a new queued Safe transaction, checks the queue recorded the proposer's confirmation and returns the Safe transaction hash. | tests only | Yes (SDK API, through the class) |
+| `SafeQueue.confirm(input, signer)`<br>_exported_ | After the signer's attestation check and acknowledgment, signs and posts the signer's confirmation for the queued transaction (refused if already executed or already confirmed) and returns the Safe transaction hash. | tests only | Yes (SDK API, through the class) |
+| `SafeQueue.exportBundle(input, owners)`<br>_exported_ | Exports the selected owners' confirmations as a bundle for a destination quorum. | cli.signedExport; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.proposeAuthority(envelope, signer)`<br>_exported_ | Signs an authority update's Safe transaction after the signer acknowledges `authorityUpdateNotice`, posts it to the queue and returns the Safe transaction hash. | cli.authority; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.confirmAuthority(envelope, signer)`<br>_exported_ | Adds the signer's confirmation, after the same acknowledgment, refusing unless the queued transaction is `envelope`, and returns the Safe transaction hash. | cli.authority; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.confirmedOwners(envelope)`<br>_exported_ | The owners with a confirmation of the transaction, in the order the queue lists them. | authorityConfig.queueAuthoritySignatures; also tests | Yes (SDK API, through the class) |
+| `SafeQueue.exportSignatures(envelope, owners)`<br>_exported_ | The named owners' EOA confirmations, each checked against its owner, packed as a Safe signature blob. | authorityConfig.queueAuthoritySignatures; also tests | Yes (SDK API, through the class) |
 
-Private helpers: `unsignedDraft`, `fields`, `matchingTransaction`, `checkedSignature`, `sign`, `confirmations`, `SafeQueue.request`, `SafeQueue.getTransaction`.
+Private helpers: `queued`, `draftQueued`, `unsignedDraft`, `fields`, `matchingTransaction`, `checkedSignature`, `signQueued`, `sign`, `signAuthority`, `confirmations`, `SafeQueue.request`, `SafeQueue.getTransaction`, `SafeQueue.publish`, `SafeQueue.addConfirmation`, `SafeQueue.packedSignatures`.
 
 
 #### `ts/src/safeTx.ts`
@@ -2455,36 +2522,29 @@ Reads, writes and checks Safe transaction typed data and hashes, and the MultiSe
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `parseSafeTxTypedData(json)`<br>_exported_ | Parses Safe transaction typed data, refusing any other shape. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `serializeSafeTxFields(tx)`<br>_exported_ | The ten `SafeTx` fields as JSON strings. | bundle.signedTxToJSON, cli.signWithLedger, safeQueue (type alias or module-level code), safeQueue.SafeQueue.propose, safeTx.serializeSafeTxTypedData; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `parseSafeTxFields(m)`<br>_exported_ | Inverse of `serializeSafeTxFields`. | bundle.signedTxFromJSON, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.parseSafeTxTypedData | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `safeTxHashes({…})`<br>_exported_ | The domain hash, message hash and Safe transaction hash a signer's device shows. | authority.authoritySubmissionRecord, authority.prepareAuthorityExecution, bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, cli.check, forgeAttest.requireAttestedBundle, safeQueue (type alias or module-level code), safeQueue.matchingTransaction, safeTx.requireSafeTx, scaffold.scaffoldClaim, scaffold.scaffoldFiles, signed.signedSafeTxHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `multiSendCalldata(calls)`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authority.buildAuthorityProposal, safeTx.requirePlanCarriedBy | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `serializeSafeTxFields(tx)`<br>_exported_ | The ten `SafeTx` fields as JSON strings. | authorityConfig (type alias or module-level code), bundle (type alias or module-level code), cli.signWithLedger, safeQueue.SafeQueue.publish, safeTx.serializeSafeTxTypedData; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseSafeTxFields(m, at)`<br>_exported_ | Inverse of `serializeSafeTxFields`. | authorityConfig (type alias or module-level code), bundle (type alias or module-level code), safeQueue.matchingTransaction, safeTx.parseSafeTxTypedData | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeTxHashes({…})`<br>_exported_ | The domain hash, message hash and Safe transaction hash a signer's device shows. | authorityConfig.describeAuthorityProposal, authorityConfig.planFromConfig, authorityProposal.authoritySubmissionRecord, authorityProposal.prepareAuthorityExecution, bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, cli.check, forgeAttest.requireAttestedBundle, safeQueue.matchingTransaction, safeQueue.queued, safeTx.requireSafeTx, scaffoldClaim.scaffoldClaim (+2 more); also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `multiSendCalldata(calls)`<br>_exported_ | The packed MultiSend encoding of calls followed by the `multiSend` call. | authorityProposal.buildAuthorityProposal, safeTx.requirePlanCarriedBy | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `requireSafeTx(plan, envelope, expectedSafeTxHash)`<br>_exported_ | Throws unless the typed data is the one Safe transaction that carries the plan and, when an expected hash is given, hashes to it. | cli.check; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `serializeSafeTxTypedData({…})`<br>_exported_ | Forge Attest and `cast wallet sign` EIP-712 input with lossless decimal integers. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `serializeSafeTxTypedData({…})`<br>_exported_ | Forge Attest and `cast wallet sign` EIP-712 input with lossless decimal integers. | cli.authority; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `requirePlanCarriedBy`.
 
 
-#### `ts/src/scaffold.ts`
+#### `ts/src/scaffoldClaim.ts`
 
-The TypeScript side of the proposal scripts: the canonical input file, the Safe transaction each kind derives from it over RPC, and the Forge Attest claim and unsigned bundle written for it. `scaffoldScripts` maps each `ScaffoldKind` to its contract.
+Writes the Forge Attest claim, the input file and any unsigned bundle for a derived proposal.
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `rpcEnvName(value, at)`<br>_exported_ | Returns a valid environment variable name or throws. | archiveConfig.leafFromConfig, archiveConfig.parseArchiveConfig, scaffold.inputObject, scaffold.parseScaffoldInput, scaffold.scaffoldClaim, scaffoldConfig.relayEntry, scaffoldConfig.scaffoldFromConfig | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldOutputPath(inputPath)`<br>_exported_ | `ProposalJson.outputPath`: the typed-data path for an input. | scaffold.scaffoldClaim, scaffold.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `serializeScaffoldInput(input)`<br>_exported_ | The canonical input file the kind's script accepts, byte for byte. | scaffold.parseScaffoldInput, scaffold.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `parseScaffoldInput(json)`<br>_exported_ | Reads an input file, refusing any but its canonical text. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `feeTopUp(fee, bufferBps, balance)`<br>_exported_ | `ProposalScript._topUp`: the value a transmitter needs on top of its balance. | scaffold.signedBootstrapEnvelope, scaffold.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `quoteEvidence(safeTx, threshold)`<br>_exported_ | `ProposalScript._quoteEvidence`: the placeholder signatures a fee quote prices. | scaffold.signedSendEnvelope | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `safeGuard(rpc, safe, blockNumber)`<br>_exported_ | Returns the Safe's installed transaction guard or throws when there is none. | scaffold.signedBootstrapEnvelope, scaffoldConfig.scaffoldFromConfig | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldProposal(rpc, input, blockNumber)`<br>_exported_ | Derives the Safe transaction the kind's script derives at a block; the script checks more chain state. | scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldScript(kind)`<br>_exported_ | The kind's script as `<path>:<contract>` under `node_modules`. | scaffold.scaffoldClaim, scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldClaim(proposal, config)`<br>_exported_ | The `attest.toml` claim: one run of the kind's script and one `safe-eip712` claim on its output. | scaffold.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `scaffoldBundle(proposal)`<br>_exported_ | The unsigned delivery bundle for `signed-send` and `register-root`, and nothing for the other kinds. | scaffold.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldOutputPath(inputPath)`<br>_exported_ | `ProposalJson.outputPath`: the typed-data path for an input. | scaffoldClaim.scaffoldClaim, scaffoldClaim.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldScript(kind)`<br>_exported_ | The kind's script as `<path>:<contract>` under `node_modules`. | scaffoldClaim.scaffoldClaim, scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldClaim(proposal, config)`<br>_exported_ | The `attest.toml` claim: one run of the kind's script and one `safe-eip712` claim on its output. | scaffoldClaim.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldBundle(proposal)`<br>_exported_ | The unsigned delivery bundle for `signed-send` and `register-root`, and nothing for the other kinds. | scaffoldClaim.scaffoldFiles; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `scaffoldFiles(proposal, config)`<br>_exported_ | The input, claim, bundle, output path and Safe transaction hash of a scaffold. | scaffoldConfig.scaffoldFromConfig | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
-Private helpers: `lower`, `callsJson`, `graphJson`, `inputObject`, `callsFrom`, `bytesFrom`, `graphFrom`, `signedSendEnvelope`, `signedBootstrapEnvelope`, `authorityRelayEnvelope`, `tomlString`.
+Private helpers: `tomlString`.
 
 
 #### `ts/src/scaffoldConfig.ts`
@@ -2495,7 +2555,38 @@ Reads the config of `crossecute scaffold`, fills each kind's input from chain st
 |---|---|---|---|
 | `scaffoldFromConfig(kind, config, directory, rpcFor, options)`<br>_exported_ | Writes `input.json`, `attest.toml` and any unsigned bundle into a new directory, or returns null when every relayed receiver is current. | cli.scaffold; also tests | Yes, `crossecute scaffold` |
 
-Private helpers: `callsFrom`, `bytesFrom`, `relayEntry`.
+Private helpers: `kindConfig`, `relayEntry`.
+
+
+#### `ts/src/scaffoldDerive.ts`
+
+Derives the Safe transaction of each scaffold kind from its input over RPC, as the kind's script does.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `feeTopUp(fee, bufferBps, balance)`<br>_exported_ | `ProposalScript._topUp`: the value a transmitter needs on top of its balance. | scaffoldDerive.signedBootstrapEnvelope, scaffoldDerive.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `quoteEvidence(safeTx, threshold)`<br>_exported_ | `ProposalScript._quoteEvidence`: the placeholder signatures a fee quote prices. | scaffoldDerive.signedSendEnvelope | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeGuard(rpc, safe, blockNumber)`<br>_exported_ | Returns the Safe's installed transaction guard or throws when there is none. | authorityConfig.sourceFor, scaffoldConfig.scaffoldFromConfig, scaffoldDerive.signedBootstrapEnvelope | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `scaffoldProposal(rpc, input, blockNumber)`<br>_exported_ | Derives the Safe transaction the kind's script derives at a block; the script checks more chain state. | scaffoldConfig.scaffoldFromConfig; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+Private helpers: `signedSendEnvelope`, `signedBootstrapEnvelope`, `authorityRelayEnvelope`.
+
+
+#### `ts/src/scaffoldInput.ts`
+
+The canonical input file of the proposal scripts. `scaffoldScripts` maps each `ScaffoldKind` to its contract. It re-exports `rpcEnvName` from `json.ts`.
+
+| Function | What it does | Called by | User-called? |
+|---|---|---|---|
+| `serializeScaffoldInput(input)`<br>_exported_ | The canonical input file the kind's script accepts, byte for byte. | scaffoldClaim.scaffoldFiles, scaffoldInput.parseScaffoldInput; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `parseScaffoldInput(json)`<br>_exported_ | Reads an input file, refusing any but its canonical text. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
+
+
+#### `ts/src/scaffoldKinds.ts`
+
+The fields of each scaffold kind as codec tables, which the input file, the scaffold config and the authority config share. Key order is a byte-level contract with `ProposalJson`. It has no exported functions and is not re-exported from the package entry.
+
+Private helpers: `inputCodec`.
 
 
 #### `ts/src/signed.ts`
@@ -2504,33 +2595,33 @@ TypeScript twins of the signed-dispatch encoders: leaf and tree hashing, authori
 
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
-| `encodeExecutionLeaf(leaf)`<br>_exported_ | Encodes an execution leaf's fields as the guard publishes them (not `abi.encode(struct)`). | merkle (type alias or module-level code), merkle.planHashes, merkle.publishMerklePackageCalldata, signed.decodeExecutionLeaf, signed.executionLeafHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeExecutionLeaf(leaf)`<br>_exported_ | Encodes an execution leaf's fields as the guard publishes them (not `abi.encode(struct)`). | merkle.planHashes, merkle.publishMerklePackageCalldata, signed.decodeExecutionLeaf, signed.executionLeafHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `decodeExecutionLeaf(bytes)`<br>_exported_ | Inverse of `encodeExecutionLeaf`; throws on bytes that are not its exact output, which no relay can deliver. | evidence.leafOrNone; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `dispatchLeafHash(encodedFields)`<br>_exported_ | Double keccak of encoded leaf fields. | evidence.EvidenceSource.publication, lzOft.lzOftLeafHash, merkle (type alias or module-level code), merkle.planHashes, signed.dispatchTree, signed.executionId, signed.executionLeafHash | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `dispatchLeafHash(encodedFields)`<br>_exported_ | Double keccak of encoded leaf fields. | evidence.EvidenceSource.publication, lzOft.lzOftLeafHash, merkle.planHashes, signed.dispatchTree, signed.executionId, signed.executionLeafHash | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `executionLeafHash(leaf)`<br>_exported_ | Leaf hash of an execution leaf. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `executionId(leaf)`<br>_exported_ | Replay identity of a leaf, excluding delivery attributes (`DispatchLeaves.executionId`). | merkle (type alias or module-level code), merkle.planHashes; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `executionId(leaf)`<br>_exported_ | Replay identity of a leaf, excluding delivery attributes (`DispatchLeaves.executionId`). | merkle.planHashes; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `dispatchTree(leaves)`<br>_exported_ | Builds the ordered tree over encoded leaves (root and proofs); odd nodes are promoted and leaves never sorted. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `dispatchTreeFromHashes(hashes)`<br>_exported_ | Same tree over leaf hashes already computed. | evidence.EvidenceSource.deliverableLeaf, evidence.EvidenceSource.publication, lzOft.lzOftRoot, merkle (type alias or module-level code), merkle.assemble, signed.dispatchTree | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `dispatchTreeFromHashes(hashes)`<br>_exported_ | Same tree over leaf hashes already computed. | evidence.EvidenceSource.deliverableLeaf, evidence.EvidenceSource.publication, lzOft.lzOftRoot, merkle.assemble, signed.dispatchTree | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `verifyDispatchProof(hash, proof, root)`<br>_exported_ | Whether a proof links a leaf hash to a root. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeAuthorityGraph(graph)`<br>_exported_ | `abi.encode(AuthorityGraph)`, the authority field of a bootstrap. | archiveConfig.witnessFromConfig, signed.decodeAuthorityGraph, signed.encodeBootstrapBodySigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `decodeAuthorityGraph(bytes)`<br>_exported_ | Inverse of `encodeAuthorityGraph`, refusing any other encoding; the graph's shape is not checked. | authority.AuthoritySource.activation; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authorityRecordHash(record)`<br>_exported_ | `AuthorityUpdateEncoding.recordHash`. | authority (type alias or module-level code), authority.planChildUpdates, signed.authorityGraphHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `authorityGraphHash(sourceChainId, graph)`<br>_exported_ | `AuthorityUpdateEncoding.graphHash`: the value the guard stores as the selection's authority hash. | archiveSource.verifyEvidenceArchive, authority (type alias or module-level code), authority.AuthoritySource.requireWitness, authority.buildAuthorityProposal, authority.checkedAuthoritySubmission, authority.planAuthorityCatchUp, scaffold.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requireAuthorityGraph(graph, root)`<br>_exported_ | Offline form of the receiver's bootstrap shape checks (root, positions, owner limits, thresholds, kinds, node order). | authority (type alias or module-level code), authority.AuthoritySource.requireWitness, authority.buildAuthorityProposal, authority.checkedAuthoritySubmission, quorum.requireSafeQuorum, scaffold.scaffoldProposal, signed.encodeBootstrapBodySigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `safeMessageHash(chainId, childSafe, message)`<br>_exported_ | The child Safe's message hash approved by `SignMessageLib`. | authority (type alias or module-level code), authority.planChildUpdates, quorum.requireSafeQuorum, quorum.visitNestedApprovals; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `signedSafeTxHash(chainId, safe, tx)`<br>_exported_ | The Safe transaction hash of ABI-decoded evidence, whose `operation` is a plain number: throws unless it is CALL or DELEGATECALL, then hashes through `safeTxHashes`. | archiveSync.registrationApprovals, authority.checkedAuthoritySubmission, authority.planChildUpdates, evidence.requireRegistrationEvidence, quorum.approvalTxHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `decodeAuthorityGraph(bytes)`<br>_exported_ | Inverse of `encodeAuthorityGraph`, refusing any other encoding; the graph's shape is not checked. | authoritySource.AuthoritySource.activation; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `authorityRecordHash(record)`<br>_exported_ | `AuthorityUpdateEncoding.recordHash`. | authoritySource.planChildUpdates, signed.authorityGraphHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `authorityGraphHash(sourceChainId, graph)`<br>_exported_ | `AuthorityUpdateEncoding.graphHash`: the value the guard stores as the selection's authority hash. | archiveSource.verifyEvidenceArchive, authorityProposal.buildAuthorityProposal, authorityProposal.checkedAuthoritySubmission, authorityRelay.planAuthorityCatchUp, authoritySource.AuthoritySource.requireWitness, scaffoldDerive.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireAuthorityGraph(graph, root)`<br>_exported_ | Offline form of the receiver's bootstrap shape checks (root, positions, owner limits, thresholds, kinds, node order). | authorityProposal.buildAuthorityProposal, authorityProposal.checkedAuthoritySubmission, authoritySource.AuthoritySource.requireWitness, quorum.requireSafeQuorum, scaffoldDerive.scaffoldProposal, signed.encodeBootstrapBodySigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `safeMessageHash(chainId, childSafe, message)`<br>_exported_ | The child Safe's message hash approved by `SignMessageLib`. | authoritySource.planChildUpdates, quorum.requireSafeQuorum, quorum.visitNestedApprovals; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `signedSafeTxHash(chainId, safe, tx)`<br>_exported_ | The Safe transaction hash of ABI-decoded evidence, whose `operation` is a plain number: throws unless it is CALL or DELEGATECALL, then hashes through `safeTxHashes`. | archiveSync.registrationApprovals, authorityProposal.checkedAuthoritySubmission, authoritySource.planChildUpdates, evidence.requireRegistrationEvidence, quorum.approvalTxHash; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeStandaloneWire(evidence)`<br>_exported_ | Wire bytes for a standalone signed submission. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `encodeMerkleWire(evidence, leaf, proof)`<br>_exported_ | Wire bytes for a Merkle-leaf signed submission with its proof. | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `encodeBootstrapBodySigned(body, owner)`<br>_exported_ | `abi.encode(SignedBootstrap(...))` for the guard, selected head, graph and setup calls. | scaffold.signedBootstrapEnvelope, signed.bootstrapCalldataSigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `bootstrapCalldataSigned(destinationChainIdentifier, body, owner, attributes)`<br>_exported_ | `bootstrap(payload, attributes)` calldata for a signed transmitter. | scaffold.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `sendMessageCalldataSigned(destination, calls, attributes)`<br>_exported_ | `sendMessage` calldata for a signed transmitter, refusing empty payloads. | bundle (type alias or module-level code), bundle.requireDeliveryBundle, scaffold.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `registerRootCalldata(root)`<br>_exported_ | `registerRoot` calldata. | bundle (type alias or module-level code), bundle.requireDeliveryBundle, scaffold.scaffoldProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `publishLeavesCalldata(leaves)`<br>_exported_ | `publishLeaves` calldata for the guard. | merkle (type alias or module-level code), merkle.publishMerklePackageCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `relayLeafCalldata(evidence, leaf, proof)`<br>_exported_ | `relayLeaf` calldata for the transmitter. | archiveConfig.leafFromConfig, bundle (type alias or module-level code), bundle.relayLeafFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `submitMessageCalldata(evidence)`<br>_exported_ | `submitMessage` calldata for the receiver. | bundle (type alias or module-level code), bundle.submitMessageFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `submitLeafCalldata(evidence, leaf, proof)`<br>_exported_ | `submitLeaf` calldata for the receiver. | archiveConfig.leafFromConfig, bundle (type alias or module-level code), bundle.submitLeafFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `requireSignedDispatchRange(chainId, nonce, value)`<br>_exported_ | Requires chain id, Safe nonce and value to fit the signed transaction's fields and the chain id to be nonzero. | bundle (type alias or module-level code), bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, signed.signedDispatchTx | Yes (SDK API: `import` from `@crossecute/sdk`) |
-| `signedDispatchTx(chainId, safe, transmitter, nonce, data, value)`<br>_exported_ | A separately signed CALL at its own Safe nonce (never wrapped in MultiSend). | authority (type alias or module-level code), authority.authorityRelayBatchEnvelope, authority.buildAuthorityProposal, authority.buildAuthorityRelayProposal, lzOft.lzOftCreateTx, scaffold.scaffoldProposal, scaffold.signedBootstrapEnvelope, scaffold.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `encodeBootstrapBodySigned(body, owner)`<br>_exported_ | `abi.encode(SignedBootstrap(...))` for the guard, selected head, graph and setup calls. | scaffoldDerive.signedBootstrapEnvelope, signed.bootstrapCalldataSigned; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `bootstrapCalldataSigned(destinationChainIdentifier, body, owner, attributes)`<br>_exported_ | `bootstrap(payload, attributes)` calldata for a signed transmitter. | scaffoldDerive.signedBootstrapEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `sendMessageCalldataSigned(destination, calls, attributes)`<br>_exported_ | `sendMessage` calldata for a signed transmitter, refusing empty payloads. | bundle.requireDeliveryBundle, scaffoldDerive.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `registerRootCalldata(root)`<br>_exported_ | `registerRoot` calldata. | bundle.requireDeliveryBundle, scaffoldDerive.scaffoldProposal; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `publishLeavesCalldata(leaves)`<br>_exported_ | `publishLeaves` calldata for the guard. | merkle.publishMerklePackageCalldata; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `relayLeafCalldata(evidence, leaf, proof)`<br>_exported_ | `relayLeaf` calldata for the transmitter. | archiveConfig.leafFromConfig, bundle.relayLeafFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `submitMessageCalldata(evidence)`<br>_exported_ | `submitMessage` calldata for the receiver. | bundle.submitMessageFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `submitLeafCalldata(evidence, leaf, proof)`<br>_exported_ | `submitLeaf` calldata for the receiver. | archiveConfig.leafFromConfig, bundle.submitLeafFromBundle; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `requireSignedDispatchRange(chainId, nonce, value)`<br>_exported_ | Requires chain id, Safe nonce and value to fit the signed transaction's fields and the chain id to be nonzero. | bundle.buildDeliveryBundle, bundle.requireDeliveryBundle, signed.signedDispatchTx | Yes (SDK API: `import` from `@crossecute/sdk`) |
+| `signedDispatchTx(chainId, safe, transmitter, nonce, data, value)`<br>_exported_ | A separately signed CALL at its own Safe nonce (never wrapped in MultiSend). | authorityProposal.buildAuthorityProposal, authorityRelay.authorityRelayBatchEnvelope, authorityRelay.buildAuthorityRelayProposal, lzOft.lzOftCreateTx, scaffoldDerive.scaffoldProposal, scaffoldDerive.signedBootstrapEnvelope, scaffoldDerive.signedSendEnvelope; also tests | Yes (SDK API: `import` from `@crossecute/sdk`) |
 | `safeBatchCalldata(executions)`<br>_exported_ | Calldata for the batch executor's atomic submission of separately signed Safe transactions (one source chain, consecutive nonces per Safe). | tests only | Yes (SDK API: `import` from `@crossecute/sdk`) |
 
 Private helpers: `member`, `abiFunction`, `pair`.
@@ -2539,7 +2630,6 @@ Private helpers: `member`, `abiFunction`, `pair`.
 #### `ts/src/signedAbi.ts`
 
 Generated by `scripts/sync-protocol.py`: `PROTOCOL_VERSION`, ABIs re-exported whole from `@crossecute/protocol/abi` (`crossecuteGuardAbi`, which carries the `LeafPublished` and `RootRegistrationPublished` events, `sourceAuthorityGuardAbi`, which carries `AuthorityActivated`, and others) and trimmed ABIs of the pinned protocol release (`signedTransmitterAbi`, `signedReceiverAbi` and others); a protocol rename must be followed by regenerating it.
-
 
 
 ## Other tooling
@@ -2553,6 +2643,7 @@ Generated by `scripts/sync-protocol.py`: `PROTOCOL_VERSION`, ABIs re-exported wh
 | `scripts/evidence-vectors.py`, `scripts/SdkEvidenceVectors.t.sol` | Regenerates `vectors/evidence.json`: the script copies the Forge test into a protocol checkout's `contracts/safe-guard/test`, runs it and removes it. The test records the guard logs and contract reads of one signed-mode history and delivers the evidence recovered from them to a source transmitter and a receiver. Flag: `--check`. | Maintainers on a protocol release, with a protocol checkout path as its one argument. CI runs `--check`. |
 | `scripts/check-forge-attest.sh` | Runs Forge Attest's own `safe-eip712` reader and hash derivation over the typed data the Solidity tests and the proposal scripts write and compares the Safe transaction hash with the SDK's. | CI, and developers after `forge test` (`pnpm test:attest`). |
 | `scripts/check-consumer.sh` | Packs the SDK, installs the tarball and its pinned protocol in a fresh project, and checks the protocol version, ABI exports and a Forge test that imports `SignedDispatch`. | CI and the publish workflow; takes an optional protocol package spec. |
+| `scripts/local-stack.sh`, `scripts/load-state.mjs` | Starts anvil forks of Ethereum, Base and Arbitrum, deploys the pinned protocol release that `script/Example.s.sol` needs into them and writes the addresses to `out/local-stack.env`. `load-state.mjs` writes a `vm.dumpState` file into a node. | Developers; needs an archive RPC for each chain. With a command, it runs the command and then stops the nodes. |
 
 
 # Part 4: The same concept across the three surfaces
