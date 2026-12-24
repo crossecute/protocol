@@ -144,13 +144,13 @@ rpc ETH_RPC_URL https://eth.drpc.org
 
 case "$1" in
     layerzero)
-        rpc ARBITRUM_RPC_URL https://arbitrum.gateway.tenderly.co
+        rpc ARBITRUM_RPC_URL https://arb-mainnet.g.alchemy.com/public
         rpc FRAXTAL_RPC_URL https://fraxtal.drpc.org
         check_common_blocks
         check_tests "${LZ_SUITES[@]}"
         ;;
     ccip)
-        rpc ARBITRUM_RPC_URL https://arbitrum.gateway.tenderly.co
+        rpc ARBITRUM_RPC_URL https://arb-mainnet.g.alchemy.com/public
         rpc FRAXTAL_RPC_URL https://fraxtal.drpc.org
         rpc BASE_RPC_URL https://base.gateway.tenderly.co
         rpc OPTIMISM_RPC_URL https://optimism.gateway.tenderly.co
