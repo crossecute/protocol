@@ -2,7 +2,7 @@
 
 The naming rules for `crossecute/protocol` and the `crossecute/sdk` that tracks it, followed by a file-by-file reference of the code. Each file has one sentence on what it is. Each function that another file calls, or that a user can call, has a row saying what it does, who calls it, and whether a user calls it. New functions follow the rules below, and a rename that breaks a rule is a bug in the rename.
 
-Part 1 holds the rules and a glossary. Part 2 is the protocol, as of the commit that added this file. Part 3 is the SDK as of `@crossecute/sdk` 0.7.2. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
+Part 1 holds the rules and a glossary. Part 2 is the protocol. Part 3 is the SDK as of `@crossecute/sdk` 0.7.3. Part 4 lines up the same concept across the protocol, the SDK's Foundry library and its TypeScript.
 
 ## How to read the tables
 
@@ -306,7 +306,7 @@ Library that encodes and decodes the tagged message bodies that cross between tr
 | `encodeBootstrap(owner, salt, transmitter, calls)`<br>_internal pure_ | Encodes the payload that stands up a receiver (owner, salt, transmitter, calls). | TransceiverBase._bootstrapEnvelope; also tests | No |
 | `decodeBootstrap(message)`<br>_internal pure_ | Decodes a bootstrap message back into owner, salt, transmitter and calls. | TransceiverBase._handleInbound; also tests | No |
 | `encodeBootstrapElements(owner, salt, transmitter, elements)`<br>_internal pure_ | Encodes a bootstrap for a destination whose calls this chain cannot express, carrying opaque elements. | TransceiverBase.bootstrapElements, TransceiverBase.quoteBootstrapElements; also tests | No |
-| `encodeBootstrapBodySigned(owner, salt, transmitter, body)`<br>_internal pure_ | Encodes a signed conduit's bootstrap whose body carries the authority records and setup calls. | TransceiverBase.bootstrapSigned, TransceiverBase.quoteBootstrapSigned; also tests | No |
+| `encodeSignedBootstrap(owner, salt, transmitter, body)`<br>_internal pure_ | Encodes a signed conduit's bootstrap whose body carries the authority records and setup calls. | TransceiverBase.bootstrapSigned, TransceiverBase.quoteBootstrapSigned; also tests | No |
 | `decodeSignedBootstrap(message)`<br>_internal pure_ | Decodes a signed bootstrap message into owner, salt, transmitter and body. | TransceiverBase._handleInbound; also tests | No |
 | `encodeReceiverReport(owner, salt, interop)`<br>_internal pure_ | Encodes the report telling the home chain where the destination created a receiver. | TransceiverCore._reportPayload; also tests | No |
 | `isReceiverReport(message)`<br>_internal pure_ | Whether a message leads with the report kind. | TransceiverCore._defaultGas | No |
@@ -1472,6 +1472,13 @@ Abstract OApp mixin that makes `setPeer` write-once per eid for contracts that h
 
 ### `contracts/evm/src/protocols/op-stack`
 
+#### `contracts/evm/src/protocols/layerzero/UlnConfig.sol`
+
+Struct definition with the ABI layout of LayerZero's ULN configuration.
+
+_Declares no functions._
+
+
 #### `contracts/evm/src/protocols/op-stack/OpStackInteropMessage.sol`
 
 Library with the send, quote and inbound-context logic shared by every `op-stack-l2-l2` contract over the Superchain interop `L2ToL2CrossDomainMessenger`.
@@ -1914,6 +1921,7 @@ Abstract guard half that holds per-Safe authority state, activation and linked u
 | Function | What it does | Called by | User-called? |
 |---|---|---|---|
 | `constructor`<br>_constructor_ | Sets the pinned contracts the authority rules check against. Overrides or is overridden in: CrossecuteGuard. | CrossecuteGuard.constructor; also tests | No (constructor) |
+| `safePins()`<br>_external view_ | The five Safe contracts the guard recognizes, fixed at deployment. | tests only | Yes, anyone (read-only) |
 | `selection(sourceSafe)`<br>_external view_ | A source Safe's selected authority hash and update head. Declared in: ISourceAuthorityGuard. | SignedTransmitterLib._bootstrapAuthority, SDK ts/authority.AuthoritySource.selection; also tests | Yes, anyone (read-only) |
 | `executed(sourceSafe, updateHead)`<br>_external view_ | Whether an update head is a position the Safe executed on this chain. Declared in: ISourceAuthorityGuard. | tests only | Yes, anyone (read-only) |
 | `stageUpdate(sourceSafe, currentGraph, newGraph, childUpdates, portableSignatures, nestedApprovals)`<br>_external_ | Stages an update's graphs and signatures in transient storage; rejected during an owner execution, and a later stage replaces an earlier unconsumed one. Declared in: ISourceAuthorityGuard. | SDK ts/authority.authorityExecution; also tests | Yes, anyone (state-changing) |

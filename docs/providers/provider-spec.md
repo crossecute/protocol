@@ -106,7 +106,7 @@ See [the research half](https://github.com/crossecute/research/blob/main/protoco
 else it gives up.
 
 **P2 and P3 together are the real filter.** They are what "a conduit is its own endpoint"
-means, and they are the claim the entire redesign rests on. Verify them against the
+means, and they are the claim the design rests on. Verify them against the
 provider's actual code, not its documentation, before writing anything else.
 
 Every binding here quotes on-chain with a `view`: LayerZero's `endpoint.quote`, CCIP's
@@ -339,9 +339,7 @@ function _quoteMessage(
     bytes memory recipient,
     bytes memory payload,
     bytes[] memory attributes
-) internal view virtual returns (uint256 nativeFee) {
-    revert QuoteNotImplemented();
-}
+) internal view virtual returns (uint256 nativeFee);
 ```
 
 **R2.2 It MUST be `view`.** A quote that writes state cannot be called from an off-chain
@@ -390,8 +388,8 @@ vm.revertToState(snap);
 ```
 
 That is one call and an exact number, not a bound from bisection, because the refund lands
-back on `_refundTo()` and the delta is therefore the net, including the Crossecute fee on
-fee-aware transmitters. [C11](#8-the-compliance-suite) checks the provider-only quote against
+back on `_refundTo()` and the delta is therefore the net, including the Crossecute
+fee. [C11](#8-the-compliance-suite) checks the provider-only quote against
 its provider send seam. Receiver reports use that provider-only quote too when an operator
 sizes the float under [R7.5](#r7-fees-and-value).
 
@@ -455,7 +453,7 @@ destination and a recipient that is not this conduit fail here too. It is ungate
 the send, because a signer reviewing a payload, or anyone funding the conduit for it, has
 to be able to call it.
 
-On fee-aware transmitters, `quoteMessage` returns the provider quote plus the Crossecute fee.
+`quoteMessage` returns the provider quote plus the Crossecute fee.
 `quoteMessageBreakdown(bytes,bytes,bytes[])` returns `(providerFee, crossecuteFee)` and applies
 these same checks. Both public quotes and `sendMessage` share that calculation. The internal
 `_quoteMessage` remains provider-only, as do transceiver quotes for receiver reports.
@@ -678,7 +676,7 @@ stack. A conduit's bootstrap is its transceiver's send, over the transceiver's p
 message after it depends on that call. The owner may also name itself delegate through OApp's `setDelegate`, which is its own
 authority over its own sends (#51, #94).
 
-**R6.5** A binding SHOULD conduit for the per-conduit provider cost and state it.
+**R6.5** A binding SHOULD account for the per-conduit provider cost and state it.
 LayerZero's `__OAppCore_init` calls `endpoint.setDelegate`, so every conduit creation
 touches the endpoint. That is real gas on the bootstrap path and the concrete form of
 "peers and send-side security configuration are per-user rather than shared". It is also a
@@ -763,9 +761,7 @@ destination failure MUST NOT reverse collection. Bootstrap fees and receiver-rep
 remain separate; bootstrap, reports, destination execution, local finalization and delivery
 retries MUST NOT collect another Crossecute fee.
 
-This applies to fee-aware deployments. Already-armed proxies remain locked to their existing
-implementations; migrating them is separate work. No message encoding, selector or storage
-layout changes are required. A nonzero fee adds a treasury lookup, a native transfer and a
+A nonzero fee adds a treasury lookup, a native transfer and a
 fee event to the source transaction; it adds no bytes to the cross-chain payload.
 
 ### R8. Storage and address parity
@@ -1000,8 +996,8 @@ built yet.
 
 ## 9. Worked skeleton: an ERC-7786 gateway binding
 
-Abbreviated to the compliance-relevant lines. The core contracts already speak the
-standard, so a binding is thinner than it was: it names a gateway, decides who may deliver,
+Abbreviated to the compliance-relevant lines. The core contracts speak the
+standard, so a binding names a gateway, decides who may deliver,
 and answers the quote the standard does not define.
 
 ```solidity

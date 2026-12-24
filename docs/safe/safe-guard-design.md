@@ -9,9 +9,10 @@ leaves evidence a receiver can check. Tracked in
 separate Foundry project, against real Safe 1.5.0 proxies. The protocol's signed transmitters
 consume it and its receivers verify what it hands out
 ([#108](https://github.com/crossecute/protocol/issues/108),
-[`safe-signed-dispatch.md`](safe-signed-dispatch.md)); the guard's own tests drive a minimal
-test transmitter, and an end-to-end test joining the two is
-[#134](https://github.com/crossecute/protocol/issues/134). Authority updates are
+[`safe-signed-dispatch.md`](safe-signed-dispatch.md)). The guard's own tests drive a minimal
+test transmitter, and
+[`SignedDispatchIntegration.t.sol`](../../contracts/safe-guard/test/SignedDispatchIntegration.t.sol)
+joins the two end to end. Authority updates are
 [#109](https://github.com/crossecute/protocol/issues/109).
 
 **Where the reasoning lives.** As in [`message-flow.md`](../architecture/message-flow.md), each decision is
@@ -347,10 +348,3 @@ would revert, including one that removes the guard. Install it only where Cancun
 policy-engine. The project keeps its own configuration, output and cache; `contracts/evm/`
 retains its Paris target and legacy compiler pipeline. [`contracts/safe-guard/README.md`](../../contracts/safe-guard/README.md)
 has the pins and commands.
-
-## Earlier work
-
-An earlier draft of this design kept a risk register (E01-E25) and open questions (Q1-Q11).
-They are kept for reference
-[at commit `1cec3e0`](https://github.com/crossecute/protocol/blob/1cec3e051426c7f9a3336fc39775e07cb8ac1b8e/docs/safe-guard-design.md#running-edge-case-and-risk-register).
-Where they disagree with issue #107 or this file, #107 and this file are right.
