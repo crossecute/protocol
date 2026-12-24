@@ -1,14 +1,13 @@
 # Safe-signed dispatch measurements
 
-Measured 2026-11-17 at code commit `a4dde1a039b5b8bb11ce802fae61381e70f28b2f`
-(Forge 1.8.1). This completes #134's reproducible local measurements and real-Safe
-integration tests. These are execution-gas observations, not live provider fee quotes.
+Measured 2026-12-24 at code commit `1c9e8fd` (Forge 1.8.1). These are execution-gas
+observations, not live provider fee quotes.
 No fork RPC was configured; no transaction was broadcast.
 
 These tables describe the named code commit. The receiver's selected-head/graph bootstrap
 and linked authority verification are specified in [safe-authority-updates.md](../safe/safe-authority-updates.md),
-with measurements in [updates.md](authority-109/updates.md). Current OFT runtime
-and complete bootstrap sizing are recorded under
+with measurements in [updates.md](authority-109/updates.md). OFT runtime
+and bootstrap sizes are recorded under
 [signed OFT transport](../safe/safe-signed-dispatch.md#layerzero-oft-signed-transport).
 
 ## Production Paris receiver
@@ -37,23 +36,23 @@ state is already nonzero: the two gas columns are not an isolated comparison of 
 
 | Graph / variant | initializeSigned gas | Standalone gas | Merkle gas | Bootstrap body bytes | Standalone bytes | Merkle bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2-of-3 EOA | 237,440 | 167,961 | 158,116 | 576 | 1,376 | 1,600 |
-| One inline child | 313,789 | 176,798 | 166,999 | 800 | 1,472 | 1,696 |
-| One cached approval | 313,789 | 191,743 | 181,908 | 800 | 2,208 | 2,432 |
-| Two nested levels | 390,475 | 185,899 | 176,071 | 1,024 | 1,568 | 1,792 |
-| Shared child | 493,810 | 213,371 | 203,625 | 1,312 | 1,888 | 2,112 |
-| 10-of-13 + 5-of-7 inline | 851,875 | 288,556 | 278,907 | 2,112 | 2,400 | 2,624 |
-| 10-of-13 + 5-of-7 cached | 851,875 | 317,428 | 307,905 | 2,112 | 3,872 | 4,096 |
-| 2-of-10 EOA | 425,467 | 167,974 | 158,129 | 1,024 | 1,376 | 1,600 |
-| EOA, proof depth 8 | 237,440 | 167,961 | 165,497 | 576 | 1,376 | 1,856 |
-| EOA, 10 calls | 237,440 | 231,843 | 222,524 | 576 | 3,968 | 4,192 |
-| EOA, 256-byte attribute | 237,440 | 172,034 | 161,748 | 576 | 1,696 | 1,920 |
-| Large cached, 10 calls, depth 8, attribute | 851,875 | 385,799 | 384,234 | 2,112 | 6,784 | 7,264 |
+| 2-of-3 EOA | 434,181 | 208,547 | 197,210 | 800 | 1,376 | 1,600 |
+| One inline child | 669,278 | 240,537 | 229,234 | 1,088 | 1,472 | 1,696 |
+| One cached approval | 669,278 | 256,038 | 244,745 | 1,088 | 2,208 | 2,432 |
+| Two nested levels | 904,382 | 274,505 | 263,165 | 1,376 | 1,568 | 1,792 |
+| Shared child | 1,187,739 | 336,507 | 325,264 | 1,728 | 1,888 | 2,112 |
+| 10-of-13 + 5-of-7 inline | 1,385,964 | 440,677 | 429,558 | 2,464 | 2,400 | 2,624 |
+| 10-of-13 + 5-of-7 cached | 1,385,964 | 470,728 | 459,725 | 2,464 | 3,872 | 4,096 |
+| 2-of-10 EOA | 631,721 | 241,433 | 230,096 | 1,248 | 1,376 | 1,600 |
+| EOA, proof depth 8 | 434,181 | 208,547 | 204,575 | 800 | 1,376 | 1,856 |
+| EOA, 10 calls | 434,181 | 284,341 | 267,532 | 800 | 3,968 | 4,192 |
+| EOA, 256-byte attribute | 434,181 | 214,111 | 201,465 | 800 | 1,696 | 1,920 |
+| Large cached, 10 calls, depth 8, attribute | 1,385,964 | 553,308 | 542,714 | 2,464 | 6,784 | 7,264 |
 
 An eight-sibling proof adds 256 wire bytes; ten calls add 2,592 bytes in this fixture.
 A 256-byte attribute adds 320 bytes including array/element framing. Increasing the
-stored EOA owner count from 3 to 10 adds 448 bootstrap bytes and about 188k initialization
-gas while keeping the 2-signature quorum; it barely changes subsequent verification.
+stored EOA owner count from 3 to 10 adds 448 bootstrap bytes and about 198k initialization
+gas while keeping the 2-signature quorum, and about 33k gas to each later verification.
 Nesting adds stored records and message-domain checks. In standalone and Merkle wires, cached
 approvals replace inline child payloads with complete signed Safe transactions, increasing
 the size.
@@ -61,7 +60,7 @@ the size.
 ## Source integration with Safe 1.5.0
 
 `contracts/safe-guard/test/SignedDispatchIntegration.t.sol` uses actual Safe proxies,
-the actual Crossecute guard (its existing inspection harness adds no overrides), actual
+the actual Crossecute guard (its inspection harness adds no overrides), actual
 Hyperlane transceivers, transmitters and receivers, and a mock mailbox only. Source chain
 10 and destination chains 8453/42161 use separately registered deployers so all three
 chains' contract state can coexist in one test EVM. The stateless deployer is copied to
@@ -78,11 +77,11 @@ the Paris fixture's, hence its standalone bundles differ by 96 bytes.
 
 | Graph | Safe bootstrap gas | Safe send gas | Safe register gas | relayLeaf gas | Full bootstrap envelope bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 2-of-3 EOA | 1,142,379 | 1,119,752 | 128,635 | 1,260,968 | 768 |
-| One inline child | 1,337,980 | 1,196,909 | 151,280 | 1,335,829 | 992 |
-| One cached approval | 1,325,552 | 1,636,992 | 135,724 | 1,781,502 | 992 |
-| Two nested levels | 1,531,401 | 1,291,819 | 171,560 | 1,428,514 | 1,216 |
-| Shared child | 1,800,266 | 1,596,045 | 213,390 | 1,725,228 | 1,504 |
+| 2-of-3 EOA | 1,266,378 | 1,126,487 | 145,018 | 1,260,918 | 992 |
+| One inline child | 1,497,873 | 1,203,730 | 168,554 | 1,335,782 | 1,280 |
+| One cached approval | 1,479,307 | 1,643,957 | 151,792 | 1,781,701 | 1,280 |
+| Two nested levels | 1,727,115 | 1,298,837 | 189,743 | 1,428,467 | 1,568 |
+| Shared child | 2,029,260 | 1,603,360 | 234,503 | 1,725,151 | 1,920 |
 
 Integration assertions cover: one-transaction staging/consumption/delivery and replay;
 real cached `signMessage` approval collection and destination verification; nested/shared
@@ -92,25 +91,25 @@ source failure; an owner rotation followed by a bootstrap to a new chain that st
 rotated graph, rejects the previous quorum and executes the new one; direct standalone and leaf submission
 without source execution/publication; and source acceptance followed by destination
 out-of-gas, unchanged destination nonce and a successful exactly-once direct retry.
-The existing `SafeBatchExecutorTest` separately covers Safe's `false` return path; the
+`SafeBatchExecutorTest` separately covers Safe's `false` return path; the
 installed guard refuses the nonzero payment-gas setting required to reach that path.
 
 ## Delivery gas decision
 
 **The inherited 200,000 payload and 1,000,000 bootstrap defaults are unsuitable as
 general signed-delivery defaults. Always supply an explicit gas attribute for signed
-provider delivery.** The shared-child sample exceeds 200k, and the large graph's
-`initializeSigned` alone uses about 852k of the 1m bootstrap default, before deployment,
-transceiver work and setup calls. An unbounded
+provider delivery.** Every standalone sample exceeds 200k. `initializeSigned` alone exceeds
+the 1m bootstrap default for the shared-child graph (1,188k) and the large graph (1,386k),
+before deployment, transceiver work and setup calls. An unbounded
 authority graph and arbitrary application calls admit no universally sufficient constant.
 #108 intentionally adds neither resource caps nor a minimum gas floor.
 
 Simulate the exact bundle against the destination's provider entry point and current
 state. For bootstrap, simulate the entire destination transceiver call, not just
 `initializeSigned`. Budget a margin for provider framing, chain-specific costs and the
-application, and recheck the provider's own lane gas cap. A limit such as 500,000 covers
-the measured Paris payload samples with some margin, but is not a guarantee for another
-application or provider. Use `GasAttribute.forMultisig(provider, estimatedGas)` from
+application, and recheck the provider's own lane gas cap. A limit such as 700,000 covers
+the measured Paris payload samples, the largest at 553k, with some margin, but is not a
+guarantee for another application or provider. Use `GasAttribute.forMultisig(provider, estimatedGas)` from
 `contracts/evm/script/deploy/GasAttribute.sol`:
 
 | Binding | Explicit gas input |
@@ -130,7 +129,7 @@ execution rolls back its replay state, but a successful source send stays marked
 ## Provider size and per-byte fee checks
 
 The largest tested Merkle wire is 7,264 bytes, its standalone wire 6,784 bytes, and the
-large bootstrap envelope is 2,304 bytes (2,112 + 192). These are a concrete realistic
+large bootstrap envelope is 2,656 bytes (2,464 + 192). These are a concrete realistic
 sizing case, not upper bounds. There is no Crossecute payload cap. Further nesting,
 approvals, signatures, calls or proofs can exceed any provider's configured limits.
 
@@ -159,41 +158,24 @@ Primary references checked 2026-11-11:
 
 ## Sizes and reproduction
 
-### Runtime sizes for the measurement revision
-
 | Production contract | Runtime bytes | EIP-170 headroom |
 | --- | ---: | ---: |
-| CcipTransmitter | 22,868 | 1,708 |
-| LzTransmitter | 22,766 | 1,810 |
-| HyperlaneTransmitter | 22,455 | 2,121 |
-| SignedTransmitterLib | 10,761 | 13,815 |
-| CrossecuteGuard (Cancun) | 9,880 | 14,696 |
+| CcipReceiver | 24,359 | 217 |
+| LzOftTransmitter | 24,354 | 222 |
+| LzTransmitter | 24,322 | 254 |
+| ReceiverAuthority | 23,636 | 940 |
+| LzReceiver | 23,576 | 1,000 |
+| HyperlaneTransmitter | 23,389 | 1,187 |
+| CcipTransmitter | 22,815 | 1,761 |
+| SignedTransmitterLib | 12,483 | 12,093 |
+| CrossecuteGuard (Cancun) | 23,763 | 813 |
 | SafeBatchExecutor (Cancun) | 699 | 23,877 |
 
-All production contracts pass `forge build --sizes src`. No deployment inputs, compiler
-settings or proxy bytecode changed in the Paris project. The guard project's contextual
-remappings allow integration imports without changing the production build. Its
-`script/lint.py` canonicalizes external dependency paths for Forge 1.8.1's Solar linter,
-which otherwise treats relative and absolute paths as separate declarations. CI runs it
-for both the default and source-only lint profiles; no rule is disabled by the wrapper.
+CI fails if `forge build --sizes src` finds a production contract over the limit.
 
 ```bash
 # Run each group from the repository root.
 (cd contracts/evm && forge test --match-contract SignedDispatchGasTest -vv)
 (cd contracts/evm && forge build --sizes src)
 (cd contracts/safe-guard && forge test --match-contract SignedDispatchIntegrationTest -vv)
-(cd contracts/safe-guard && python3 script/lint.py -D notes)
-(cd contracts/safe-guard && FOUNDRY_PROFILE=lint-src python3 script/lint.py -D notes src)
 ```
-
-### Runtime headroom at the 2026-11-19 guard reconciliation
-
-These figures were recorded at merge commit `f11ea9b`.
-
-| Production contract | EIP-170 headroom |
-| --- | ---: |
-| CcipTransmitter | 1,830 |
-| CcipReceiver | 250 |
-| LzTransmitter | 982 |
-| HyperlaneTransmitter | 1,256 |
-| LzOftTransmitter | 400 |
