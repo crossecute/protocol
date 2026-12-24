@@ -140,7 +140,7 @@ esac
 export ETH_RPC_TIMEOUT=20
 
 check_fork_suites_listed
-rpc ETH_RPC_URL https://eth.drpc.org
+rpc ETH_RPC_URL https://mainnet.gateway.tenderly.co
 
 case "$1" in
     layerzero)
