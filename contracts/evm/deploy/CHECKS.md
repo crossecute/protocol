@@ -455,9 +455,9 @@ against mocks.
   zksolc and TRON-solc artifacts. It needs one funded deployment per chain. On a local EraVM
   node it did, with foundry-zksync's build (§4).
 - What pubdata adds to a delivery on zkSync (§4).
-- End-to-end delivery through each provider's real relayers. Fork tests can cover the
-  contracts for free ([todo §3](../../../docs/todo.md#3-infrastructure)); the off-chain
-  relaying needs a real send.
+- End-to-end delivery through each provider's real relayers. Fork tests cover the
+  contracts of LayerZero, CCIP and Hyperlane ([todo §3](../../../docs/todo.md#3-infrastructure));
+  the off-chain relaying needs a real send.
 - Float sizing for reporting chains, which depends on traffic.
 - Whether a deployment is the one a registry should mark live. `markLive` is the timelock's mark
   after a manual list (README, "Marking a chain live"); no script runs it, and the generated

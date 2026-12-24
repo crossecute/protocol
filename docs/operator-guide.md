@@ -289,14 +289,13 @@ script's pinned commit changes, re-check the matching section there.
   that balance at a quote nothing caps, so value kept there for any other purpose is exposed
   to the bootstrap fee, which the transceiver's owner or its operator sets, and to a provider's
   price. A fee lands in the chain's treasury, so an operator can overcharge but not take it.
-- Fee-aware transmitters charge 10% of the provider's native quote, rounded down, per
+- Transmitters charge 10% of the provider's native quote, rounded down, per
   `sendMessage`. Both OP Stack bindings instead charge 0.0001 ETH. `quoteMessage` includes
   both amounts; `quoteMessageBreakdown` returns them separately. The provider receives only
   its quote, and the Crossecute fee accumulates in `Treasury` for its owner's withdrawal,
   outside the receiver-report float. A provider revert rolls both payments back. Refunds
   return to the transmitter without reducing the Crossecute fee. Bootstrap, destination
-  execution, local finalization and delivery retries add no Crossecute fee. Already-armed
-  transmitters remain locked to their existing implementations; migration is separate work.
+  execution, local finalization and delivery retries add no Crossecute fee.
 - A transceiver's owner can limit which conduits bootstrap through it by naming an
   `IBootstrapAllowlist` (`setBootstrapAllowlist`), and lift it by setting zero. It gates
   bootstraps and their quotes only: a conduit's messages to receivers it already has go

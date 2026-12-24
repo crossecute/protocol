@@ -1,14 +1,13 @@
 # Authority update measurements
 
-These measurements cover the implemented authority update paths. The historical
-[43-case verifier benchmark](README.md) and its outputs remain unchanged. Reproduce
-from the repository root:
+These measurements cover the implemented authority update paths. The
+[43-case verifier benchmark](README.md) is separate. Reproduce from the repository root:
 
 ```bash
-FORGE=/home/carter/.foundry/bin/forge python3 docs/benchmarks/authority-109/measure-updates.py
+python3 docs/benchmarks/authority-109/measure-updates.py
 ```
 
-The runner writes [updates.csv](updates.csv), [source hashes](updates-sources.json),
+The runner uses the `forge` on the path, or the one `FORGE` names. It writes [updates.csv](updates.csv), [source hashes](updates-sources.json),
 and the [source](updates-guard.log) and [receiver](updates-evm.log) logs. It rejects
 failed tests, missing cases and source files changed during measurement.
 

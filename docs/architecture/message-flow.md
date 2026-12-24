@@ -7,8 +7,9 @@ The two paths a message takes, the wire formats, and how the contracts fit toget
 receive surfaces are ERC-7786's: `TransmitterBase` is an `IERC7786GatewaySource` and
 `ReceiverBase` an `IERC7786Recipient`. Native bindings for LayerZero, CCIP, Hyperlane,
 Wormhole, and OP Stack (`op-stack-l1-l2` and, over interop, `op-stack-l2-l2`) live under
-`src/protocols/`, tested against mocks of each provider;
-nothing has crossed a real bridge yet. What a binding must implement is in
+`src/protocols/`, tested against mocks of each provider and, for LayerZero, CCIP and
+Hyperlane, on [pinned forks of their deployments](../../contracts/evm/deploy/CHECKS.md#pinned-provider-checks-for-a-release-candidate).
+No message has crossed a live bridge. What a binding must implement is in
 [`provider-spec.md`](../providers/provider-spec.md).
 
 **Where the reasoning lives.** Each design decision is argued in the contract that
@@ -324,7 +325,7 @@ receives and never sends. The guard is `ReentrancyGuardUpgradeable` and covers `
 | `messaging/transceiver/TransceiverCore.sol` | The state, events, errors, and internal logic `TransceiverBase` and `TransceiverExtension` share, so both lay out storage alike. | `localChainKey`, `PROXY_INIT_CODE_HASH` |
 | `messaging/transceiver/DivergentTransceiver.sol` | The transceiver on zkSync and Tron. Always reports its receivers, derives its owner with its own formula, and, like every transceiver, takes its default counterpart on a parity chain from the registry's prediction. | as `TransceiverBase`, plus `conduitBytecodeHash`; `ZkSyncTransceiverExtension` and `TronTransceiverExtension` derive alike |
 | `messaging/transceiver/DivergentConduits.sol` | The zkSync and Tron conduit formulas and the write-once bytecode hash. A mixin with helpers rather than a `TransceiverBase`, to stay out of a diamond. | `conduitBytecodeHash` |
-| `messaging/Envelope.sol` | The two transceiver channels, each body led by its kind. `kindOf`, `encodeBootstrap` / `decodeBootstrap`, `encodeBootstrapElements`, `encodeReceiverReport` / `decodeReceiverReport`; each decoder refuses any other kind. There is no `decodeBootstrapElements`, because only a non-EVM chain receives one. No commitment envelope: committing is folded into the call array. | library, `internal` |
+| `messaging/Envelope.sol` | The two transceiver channels, each body led by its kind. `kindOf`, `encodeBootstrap` / `decodeBootstrap`, `encodeBootstrapElements`, `encodeSignedBootstrap` / `decodeSignedBootstrap`, `encodeReceiverReport` / `decodeReceiverReport`; each decoder refuses any other kind. There is no `decodeBootstrapElements`, because only a non-EVM chain receives one. No commitment envelope: committing is folded into the call array. | library, `internal` |
 
 ### Facts that span contracts
 
@@ -355,10 +356,6 @@ signed transmitter refuses calls to its transceiver, and a signed `LzOftTransmit
 its OFT's `send`, so its owner reaches them only through the signed entry points. A
 transceiver has no `_execute`, so an authenticated counterpart can make it do exactly what
 `_handleInbound` does with an `Envelope` and nothing else.
-
-**`finalize` is permissionless; `commit`, `cancel`, and `execute` are gated.** Exactly one
-of "the payload is checked" or "the caller is checked" holds, and each entry point picks a
-different one.
 
 **Provenance is two useful values and a null.** `Predetermined` means this chain can recompute
 an address on that one, because that chain deployed its transceivers through
@@ -413,7 +410,7 @@ No fallback storage, and no payload size cap: the provider enforces the latter.
   `ChainKey.local()`. That is the cross-chain replay protection.
 - Target and value sit inside the committed element, so an approval covers who is called and
   how much they receive.
-- `finalize` is permissionless; `execute` is gated. Exactly one of "the payload is checked"
+- `finalize` is permissionless; `commit`, `cancel`, and `execute` are gated. Exactly one of "the payload is checked"
   or "the caller is checked" holds, and each entry point picks a different one.
 - Conduit addresses are CREATE2 on `(owner, salt, homeChainKey)`, fixed for the life of the
   protocol and pinnable in a signed payload. Each conduit has one address on every parity

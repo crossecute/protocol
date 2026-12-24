@@ -10,7 +10,7 @@ from a registered Merkle root, and how a receiver verifies and executes it. Trac
 **Status.** Implemented under
 [`contracts/evm/src/messaging/signed/`](../../contracts/evm/src/messaging/signed/); see
 [Implementation](#implementation) for where each part lives and what it leaves out. Gas/payload measurements and real Safe 1.5.0/guard/conduit integration tests are recorded in
-[safe-signed-dispatch-measurements.md](../benchmarks/safe-signed-dispatch-measurements.md), completing #134.
+[safe-signed-dispatch-measurements.md](../benchmarks/safe-signed-dispatch-measurements.md).
 The inherited delivery-gas defaults are unsuitable for general signed delivery: use explicit
 provider gas attributes derived from an exact destination simulation. This file describes
 application dispatch; the [authority design](safe-authority-updates.md) owns bootstrap
@@ -282,7 +282,7 @@ Cases:
   authorization. A self-call to #109's update entry point would combine update and
   execute and must be blocked. The dispatch entry points use the reentrancy lock.
 - **Q2.11** Two leaves for the same receiver and nonce in one tree are both signed; the first
-  delivered wins. The outstanding Q8.1 builder must refuse to produce that conflict.
+  delivered wins. The SDK's `buildMerklePackage` refuses to produce that conflict.
 - **Q2.12** A nonce gap inside one tree is allowed; another tree fills it.
 
 ### Q3. Owner graph
@@ -521,8 +521,7 @@ Cases:
   root was published, emits the signed registration, and stages nothing. Relay uses the
   registered root, one leaf and its proof.
   Anyone can publish. Records are keyed by root on the guard and shared by Safes
-  using that guard. Each Safe authorizes registration separately. Guard work is tracked
-  in [#131](https://github.com/crossecute/protocol/issues/131) for PR #117.
+  using that guard. Each Safe authorizes registration separately.
 - **Q8.5** Anyone can check a bundle against the Safe hash, root and proofs, so its source
   needs no trust.
 - **Q8.6** Signers need the bundle to review other leaves, since the Safe UI shows an opaque
@@ -631,9 +630,8 @@ Where the design lives in code, and what #108's implementation leaves out.
 | --- | --- |
 | Dispatch payload types and wire format tags | [`signed/types/SignedDispatchTypes.sol`](../../contracts/evm/src/messaging/signed/types/SignedDispatchTypes.sol) |
 | Shared Safe owners, authority records and owner-kind constants | [`signed/types/SafeAuthorityTypes.sol`](../../contracts/evm/src/messaging/signed/types/SafeAuthorityTypes.sol) |
-| Transmitter interface and initialization interface | [`outbound/ISignedTransmitter.sol`](../../contracts/evm/src/messaging/outbound/ISignedTransmitter.sol) |
+| Transmitter interface, whose `bootstrap` and `registerRoot` selectors the guard reads, and initialization interface | [`outbound/ISignedTransmitter.sol`](../../contracts/evm/src/messaging/outbound/ISignedTransmitter.sol) |
 | Receiver interface and initialization interface | [`inbound/ISignedReceiver.sol`](../../contracts/evm/src/messaging/inbound/ISignedReceiver.sol) |
-| `ISignedTransmitter.bootstrap` and `registerRoot`, whose selectors the guard reads | [`outbound/ISignedTransmitter.sol`](../../contracts/evm/src/messaging/outbound/ISignedTransmitter.sol) |
 | Leaf hash, execution ID, proof check (Q2) | [`signed/DispatchLeaves.sol`](../../contracts/evm/src/messaging/signed/DispatchLeaves.sol) |
 | Live graph derivation and canonical check (Q3) | [`signed/SafeAuthorityGraph.sol`](../../contracts/evm/src/messaging/signed/SafeAuthorityGraph.sol) |
 | Selected authority storage, hashing and recursive verification (Q5, Q6) | [`authority/ReceiverAuthority.sol`](../../contracts/evm/src/messaging/authority/ReceiverAuthority.sol), [`AuthorityUpdateEncoding.sol`](../../contracts/evm/src/messaging/authority/AuthorityUpdateEncoding.sol), [`SafeQuorum.sol`](../../contracts/evm/src/messaging/signed/SafeQuorum.sol), [`SafeSignaturesUtils.sol`](../../contracts/evm/src/messaging/signed/SafeSignaturesUtils.sol) |
@@ -667,9 +665,9 @@ How the pieces fit:
   `quoteMessageSigned`, `quoteBootstrap`, `quoteLeaf` and `quoteAuthority` price the same bytes
   as their send paths (Q6.10). The standalone quote includes the [outbound Crossecute fee](../providers/provider-spec.md#r7-fees-and-value)
   paid to the treasury. Bootstrap, leaf relay and authority relay quote provider fees.
-- **Size.** `ReceiverAuthority`, `AuthorityRecognition` and `SignedTransmitterLib` are linked
-  libraries, deployed as `WormholeMessage` and `LzMessage` are, to keep transmitters and
-  receivers under EIP-170.
+- **Size.** `ReceiverAuthority`, `AuthorityRecognition`, `AuthorityTransport` and
+  `SignedTransmitterLib` are linked libraries, deployed as `WormholeMessage` and `LzMessage`
+  are, to keep transmitters and receivers under EIP-170.
 - **Settlement.** `relayLeaf` and `quoteLeaf` select the caller as the provider refund
   recipient (LayerZero, LayerZero OFT, Hyperlane and Wormhole support that plumbing). Delayed provider
   refunds can return directly to the payer. Any synchronous refund received by the transmitter
@@ -712,8 +710,8 @@ Safe-funded sends retain conduit refunds. No tokens are moved: OFT amounts remai
 The real Safe fixture's one-route, three-owner, empty-setup bootstrap is 1,280 bytes,
 928 bytes larger than the corresponding unsigned header encoding. Proofs, graph nodes, owners
 and setup calls change the complete wire size; signatures are absent from bootstrap.
-The Paris/solc 0.8.28 OFT transmitter runtime is 24,176 bytes (400 bytes of EIP-170 headroom),
-the receiver is 22,021 bytes, and the factory is 18,625 bytes.
+CI holds every production contract under EIP-170 with `forge build --sizes src`. Of the OFT
+contracts the transmitter is closest, at 24,354 bytes (222 bytes of headroom).
 
 The focused OFT tests are in
 `contracts/evm/test/protocols/layerzero/LzOftSigned.t.sol`; real Safe 1.5.0/guard staging is
@@ -728,10 +726,6 @@ Not in #108's implementation:
 - **Diverging chains.** A signed receiver is not created where addresses diverge (zkSync,
   Tron), which is outside #108's scope. The source refuses a signed bootstrap to a
   destination that reports its receiver. Non-EVM destinations are [#128](https://github.com/crossecute/protocol/issues/128).
-Completed #134 measurements and real-Safe integration evidence are in
-[safe-signed-dispatch-measurements.md](../benchmarks/safe-signed-dispatch-measurements.md). Those measurements
-predate the OFT integration above; zkSync/Tron signed support remains separate work.
-
 ## Tests
 
 #108's acceptance criteria list the required tests; the suites are in
