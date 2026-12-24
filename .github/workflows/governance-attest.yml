@@ -42,7 +42,7 @@ jobs:
           grep -qx "producer_commit = \"$GITHUB_SHA\"" "$config"
           echo "ATTEST_CONFIG=$config" >>"$GITHUB_ENV"
 
-      - uses: crossecute/forge-attest@2e44752f8aa95eb7dcf8765d1ba93dc6afff0daa # v1.5.0
+      - uses: crossecute/forge-attest@05ae1e12625449c8756118267b9fab6a4aa06c38 # v1.6.0
         with:
           config: ${{ env.ATTEST_CONFIG }}
           # The version test.yml builds with; forge re-runs the script, so it is part of the claim.
