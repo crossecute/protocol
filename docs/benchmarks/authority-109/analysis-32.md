@@ -1,10 +1,8 @@
 # Analysis: 32 owners per Safe
 
-2026-11-13. Retained comparison for D86's temporary 32-owner proposal. D87 selects
-16 immediate owners per Safe with no aggregate entry cap; the 32-owner measurements
-below are historical comparison data, not the current design limit. The historical
-source snapshot and reproduction procedure are in the methodology. All 43 baseline benchmark cases pass
-valid-proof and wrong-digest rejection checks. See [methodology](README.md).
+Measured 2026-11-13. The limit is 16 immediate owners per Safe with no aggregate entry
+cap (D87); these 32-owner measurements are kept for comparison. The
+[methodology](README.md) has the source snapshot, reproduction steps and controls.
 
 ## Verification cost
 
@@ -31,7 +29,7 @@ safe maximum for arbitrarily nested or repeated-message proofs.
 
 ## Exact standalone transfer wire sizes
 
-The fixture encodes the existing source-to-destination wire format:
+The fixture encodes the source-to-destination wire format:
 `abi.encode(WIRE_STANDALONE, SafeTxEvidence)`. One destination call is a native
 transfer with empty data, or an ERC-20 transfer(address,uint256) with 68 calldata
 bytes. Destination is an ERC-7930 Base/EVM address, provider attributes are empty,
@@ -84,8 +82,8 @@ is outside this analysis.
   visited set is not a universal proof-work bound.
 - Refresh storage writes can dominate verification. Merely populating 32 new
   nonzero storage slots has 640,000 gas in base zero-to-nonzero SSTORE charges,
-  before cold access and other work. This historical harness does not measure
-  linked-authority storage or descendant proofs; current layouts and costs are
+  before cold access and other work. This harness does not measure
+  linked-authority storage or descendant proofs; their layouts and costs are
   documented in the [authority design](../../safe/safe-authority-updates.md) and [updates.md](updates.md).
 - Check exact serialized message bytes and destination verification cost during
   build/quote, for the selected pathway. A transport payload limit need not become
