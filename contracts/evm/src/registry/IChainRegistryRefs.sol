@@ -32,7 +32,7 @@ enum Status {
 ///
 /// @dev Routes live on the transceiver. What it reads here is provenance, suspension, derived
 ///      counterpart addresses, location validation, and which chains must report their
-///      receivers.
+///      receivers. `ConduitFactory` reads only `localTransceiver`.
 interface IChainRegistryRefs {
     /// @notice What an address claim about `chainKey` is worth. Chain-scoped, so every
     ///         provider's transceiver reads the same answer.
@@ -69,6 +69,9 @@ interface IChainRegistryRefs {
 
     /// @notice Reverts unless `interop` is a well-formed address on `chainKey`.
     function requireLocation(bytes32 chainKey, bytes calldata interop) external view;
+
+    /// @notice The transceiver on this chain that serves `messageProvider`.
+    function localTransceiver(bytes32 messageProvider) external view returns (address);
 
     /// @notice The derivation inputs recorded for `chainKey`. Hash this to build the
     ///         `paramsCommitment` a `resolveCounterpart` transaction must carry.
