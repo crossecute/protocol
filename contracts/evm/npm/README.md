@@ -4,6 +4,9 @@ Solidity sources and ABIs for building on Crossecute. The package includes EVM a
 sources whose imports resolve within the protocol or OpenZeppelin, with bundled imports
 rewritten to relative paths.
 
+> **Status:** pre-production. Nothing is deployed to mainnet, and the contracts have not had a formal audit.
+> See [what is still open](https://github.com/crossecute/protocol/blob/main/docs/todo.md) before mainnet.
+
 ```
 @crossecute/protocol/=node_modules/@crossecute/protocol/contracts/
 @openzeppelin/contracts/=node_modules/@openzeppelin/contracts/
