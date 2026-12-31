@@ -266,9 +266,13 @@ contract ChainRegistry is Ownable {
         }
     }
 
+    /// @notice Drop a message provider, and retire its transceiver on this chain.
+    /// @dev Its deployment record and its entry on each chain stay, since conduits that already
+    ///      use it depend on both.
     function removeMessageProvider(bytes32 messageProvider) external onlyOwner {
         if (!_messageProviders.remove(messageProvider)) revert UnknownMessageProvider();
         delete _messageProviderName[messageProvider];
+        if (_localTransceiver[messageProvider] != address(0)) _setLocalTransceiver(messageProvider, address(0));
         emit MessageProviderRemoved(messageProvider);
     }
 
@@ -278,9 +282,14 @@ contract ChainRegistry is Ownable {
     ///         retires the provider's entry.
     function setLocalTransceiver(bytes32 messageProvider, address transceiver_) external onlyOwner {
         if (!_messageProviders.contains(messageProvider)) revert UnknownMessageProvider();
+        _setLocalTransceiver(messageProvider, transceiver_);
+    }
 
+    /// @dev One transceiver can be recorded for two providers, and its reverse entry names the
+    ///      later one, so the reverse is cleared only where it names this provider.
+    function _setLocalTransceiver(bytes32 messageProvider, address transceiver_) private {
         address prev = _localTransceiver[messageProvider];
-        if (prev != address(0)) delete _providerOfTransceiver[prev];
+        if (_providerOfTransceiver[prev] == messageProvider) delete _providerOfTransceiver[prev];
 
         _localTransceiver[messageProvider] = transceiver_;
         if (transceiver_ != address(0)) _providerOfTransceiver[transceiver_] = messageProvider;

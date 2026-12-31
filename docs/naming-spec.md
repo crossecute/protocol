@@ -1664,7 +1664,7 @@ Per-chain, owner-governed directory of the chains this chain talks to, the messa
 | `setSuspended(chainKey, suspended)`<br>_external_ | Makes every transceiver here refuse a chain, or lifts the refusal. | tests only | Yes, gated by onlyOwner (state-changing) |
 | `isSuspended(chainKey)`<br>_external view_ | Whether transceivers refuse the chain. | tests only | Yes, anyone (read-only) |
 | `addMessageProvider(name)`<br>_external_ | Registers a provider by name; its key is `keccak256(name)`. | tests only | Yes, gated by onlyOwner (state-changing) |
-| `removeMessageProvider(messageProvider)`<br>_external_ | Removes a provider and its name from the directory; reverts for an unknown provider. | none found | Yes, gated by onlyOwner (state-changing) |
+| `removeMessageProvider(messageProvider)`<br>_external_ | Removes a provider and its name from the directory and retires its local transceiver; reverts for an unknown provider. | tests only | Yes, gated by onlyOwner (state-changing) |
 | `setLocalTransceiver(messageProvider, transceiver_)`<br>_external_ | Records (or with zero retires) the transceiver on this chain that serves one provider. | tests only | Yes, gated by onlyOwner (state-changing) |
 | `setProviderDeployment(messageProvider, salt, proxyInitCodeHash)`<br>_external_ | Records, write-once, the CREATE2 salt and proxy initcode hash a provider's contracts share on every chain. | tests only | Yes, gated by onlyOwner (state-changing) |
 | `providerDeployment(messageProvider)`<br>_external view_ | Reads a provider's recorded CREATE2 salt and initcode hash. | TransceiverBase._conduitUnder; also tests | Yes, anyone (read-only) |
@@ -1691,7 +1691,7 @@ Per-chain, owner-governed directory of the chains this chain talks to, the messa
 | `expectedTransceivers()`<br>_external view_ | Returns the expected transceiver for every registered chain, with empty entries where underivable. | tests only | Yes, anyone (read-only) |
 | `deriveParams(chainKey)`<br>_external view_ | Reads the stored derivation inputs for a chain. | TransceiverExtension.resolveCounterpart | Yes, anyone (read-only) |
 | `localTransceiver(messageProvider)`<br>_external view_ | Reads this chain's transceiver for a provider. | tests only | Yes, anyone (read-only) |
-| `providerOfTransceiver(transceiver_)`<br>_external view_ | Reads which provider a local transceiver serves. | none found | Yes, anyone (read-only) |
+| `providerOfTransceiver(transceiver_)`<br>_external view_ | Reads which provider a local transceiver serves. | tests only | Yes, anyone (read-only) |
 | `deriverOf(chainKey)`<br>_external view_ | Reads a chain's deriver contract. | none found | Yes, anyone (read-only) |
 | `validatorOf(chainKey)`<br>_external view_ | Reads a chain's validator contract. | none found | Yes, anyone (read-only) |
 | `commitmentSchemeOf(chainKey)`<br>_external view_ | Reads a chain's commitment plugin. | tests only | Yes, anyone (read-only) |
@@ -1706,7 +1706,7 @@ Per-chain, owner-governed directory of the chains this chain talks to, the messa
 | `hasMessageProvider(messageProvider)`<br>_external view_ | Whether a provider is registered. | none found | Yes, anyone (read-only) |
 | `messageProviderName(messageProvider)`<br>_external view_ | Name a provider key was registered under. | none found | Yes, anyone (read-only) |
 
-Private helpers: `_addChainKey`, `_addMessageProvider`, `_addProviderOnChain`, `_isEvmDerivable`, `_requireEvmDerivable`, `_setCurrentDeployer`, `_setProviderDeployment`.
+Private helpers: `_addChainKey`, `_addMessageProvider`, `_addProviderOnChain`, `_isEvmDerivable`, `_requireEvmDerivable`, `_setCurrentDeployer`, `_setLocalTransceiver`, `_setProviderDeployment`.
 
 
 #### `contracts/evm/src/registry/IChainRegistryRefs.sol`
